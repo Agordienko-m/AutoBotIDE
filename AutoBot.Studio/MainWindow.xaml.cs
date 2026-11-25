@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using AutoBot.Core;
 using AutoBot.Engine;
@@ -16,6 +17,7 @@ namespace AutoBot.Studio
         private ScriptContext _scriptContext;
         private GraphEditorViewModel _graphViewModel;
         private GraphService _graphService;
+        private CancellationTokenSource? _scriptCts;
 
         public MainWindow()
         {
@@ -69,19 +71,44 @@ Log(""Bot script finished successfully!"");
 
         private async void OnRunClick(object sender, RoutedEventArgs e)
         {
+            _scriptCts = new CancellationTokenSource();
+            _scriptContext.Token = _scriptCts.Token;
+            StopButton.IsEnabled = true;
             LogMessage("Executing script...");
             string code = CodeEditor.Text;
 
             MinimizeStudio();
             try
             {
-                bool success = await Task.Run(() => ScriptEngine.RunScriptAsync(code, _scriptContext));
+                bool success = await Task.Run(() => ScriptEngine.RunScriptAsync(code, _scriptContext, _scriptCts.Token));
                 LogMessage(success ? "Script execution completed." : "Script execution failed.");
+            }
+            catch (OperationCanceledException)
+            {
+                LogMessage("Скрипт остановлен пользователем (F11).");
+            }
+            catch (Exception ex)
+            {
+                LogMessage($"Script Error: {ex.Message}");
             }
             finally
             {
                 RestoreStudio();
+                StopButton.IsEnabled = false;
+                _scriptCts = null;
+                _scriptContext.Token = CancellationToken.None;
             }
+        }
+
+        private void OnStopClick(object sender, RoutedEventArgs e)
+        {
+            StopScript();
+        }
+
+        private void StopScript()
+        {
+            _scriptCts?.Cancel();
+            LogMessage("Скрипт остановлен пользователем (F11).");
         }
 
         private void OnSpyClick(object sender, RoutedEventArgs e)
@@ -211,6 +238,41 @@ Log(""Bot script finished successfully!"");
                     }
                 }
             }
+        }
+
+        private const int StopHotKeyId = 1;
+        private const int VK_F11 = 0x7A;
+        private const int WM_HOTKEY = 0x0312;
+
+        protected override void OnSourceInitialized(EventArgs e)
+        {
+            base.OnSourceInitialized(e);
+
+            IntPtr handle = new WindowInteropHelper(this).Handle;
+            HwndSource source = HwndSource.FromHwnd(handle);
+            source?.AddHook(WndProc);
+
+            if (!WinApi.RegisterHotKey(handle, StopHotKeyId, 0, (uint)VK_F11))
+            {
+                LogMessage("Не удалось зарегистрировать горячую клавишу F11.");
+            }
+        }
+
+        private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+        {
+            if (msg == WM_HOTKEY && wParam.ToInt32() == StopHotKeyId)
+            {
+                Dispatcher.Invoke(() => StopScript());
+                handled = true;
+            }
+            return IntPtr.Zero;
+        }
+
+        protected override void OnClosed(EventArgs e)
+        {
+            IntPtr handle = new WindowInteropHelper(this).Handle;
+            WinApi.UnregisterHotKey(handle, StopHotKeyId);
+            base.OnClosed(e);
         }
 
     }

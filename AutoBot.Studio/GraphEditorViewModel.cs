@@ -260,6 +260,33 @@ namespace AutoBot.Studio
         }
     }
 
+    public class KeyPressNodeViewModel : NodeViewModel
+    {
+        private string _actionType = "KeyPress";
+        private string _keyOrText = "Enter";
+
+        public string ActionType
+        {
+            get => _actionType;
+            set { _actionType = value; OnPropertyChanged(); }
+        }
+
+        public string KeyOrText
+        {
+            get => _keyOrText;
+            set { _keyOrText = value; OnPropertyChanged(); }
+        }
+
+        public KeyPressNodeViewModel()
+        {
+            TypeName = "KeyPress";
+            Title = "Клавиатура (Key)";
+            Inputs.Add(new ConnectorViewModel { Name = "In", IsInput = true });
+            Outputs.Add(new ConnectorViewModel { Name = "Next", IsInput = false });
+            InitializeConnectors();
+        }
+    }
+
     public class LoopNodeViewModel : NodeViewModel
     {
         private int _count = 5;
@@ -418,6 +445,8 @@ namespace AutoBot.Studio
         public string? HexColor { get; set; }
         public int? Count { get; set; }
         public string? Message { get; set; }
+        public string? ActionType { get; set; }
+        public string? KeyOrText { get; set; }
     }
 
     public class ConnectionDto
@@ -446,6 +475,7 @@ namespace AutoBot.Studio
         public ICommand AddFindImageCommand { get; }
         public ICommand AddCheckColorCommand { get; }
         public ICommand AddLogCommand { get; }
+        public ICommand AddKeyPressCommand { get; }
         public ICommand AddLoopCommand { get; }
 
         public GraphEditorViewModel()
@@ -486,6 +516,12 @@ namespace AutoBot.Studio
             {
                 int count = Nodes.Count;
                 Nodes.Add(new LogNodeViewModel { CanvasX = 150 + (count % 5) * 40, CanvasY = 150 + (count / 5) * 40 });
+            });
+
+            AddKeyPressCommand = new RelayCommand(_ =>
+            {
+                int count = Nodes.Count;
+                Nodes.Add(new KeyPressNodeViewModel { CanvasX = 150 + (count % 5) * 40, CanvasY = 150 + (count / 5) * 40 });
             });
 
             AddLoopCommand = new RelayCommand(_ =>
@@ -537,6 +573,11 @@ namespace AutoBot.Studio
                 else if (vm is LoopNodeViewModel lp)
                 {
                     enode.Properties["Count"] = lp.Count;
+                }
+                else if (vm is KeyPressNodeViewModel kp)
+                {
+                    enode.Properties["ActionType"] = kp.ActionType;
+                    enode.Properties["KeyOrText"] = kp.KeyOrText;
                 }
 
                 engineNodes.Add(enode);
@@ -630,6 +671,10 @@ namespace AutoBot.Studio
                         break;
                     case LoopNodeViewModel lp:
                         ndto.Count = lp.Count;
+                        break;
+                    case KeyPressNodeViewModel kp:
+                        ndto.ActionType = kp.ActionType;
+                        ndto.KeyOrText = kp.KeyOrText;
                         break;
                 }
 
@@ -734,6 +779,10 @@ namespace AutoBot.Studio
                         break;
                     case LoopNodeViewModel lp:
                         if (ndto.Count.HasValue) lp.Count = ndto.Count.Value;
+                        break;
+                    case KeyPressNodeViewModel kp:
+                        if (ndto.ActionType != null) kp.ActionType = ndto.ActionType;
+                        if (ndto.KeyOrText != null) kp.KeyOrText = ndto.KeyOrText;
                         break;
                 }
 

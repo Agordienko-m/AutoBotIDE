@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis.CSharp.Scripting;
 using Microsoft.CodeAnalysis.Scripting;
@@ -10,44 +11,54 @@ namespace AutoBot.Engine
     {
         public Action<string> Log { get; set; } = msg => Console.WriteLine(msg);
 
+        public CancellationToken Token { get; set; } = CancellationToken.None;
+
         public void Click(int x, int y)
         {
             Log($"Click({x}, {y})");
-            BotAPI.Click(x, y);
+            Token.ThrowIfCancellationRequested();
+            BotAPI.Click(x, y, Token);
         }
 
         public void RightClick(int x, int y)
         {
             Log($"RightClick({x}, {y})");
-            BotAPI.RightClick(x, y);
+            Token.ThrowIfCancellationRequested();
+            BotAPI.RightClick(x, y, Token);
         }
 
         public void MoveTo(int x, int y)
         {
             Log($"MoveTo({x}, {y})");
+            Token.ThrowIfCancellationRequested();
             BotAPI.MoveTo(x, y);
         }
 
         public void Sleep(int ms)
         {
             Log($"Sleep({ms}ms)");
-            BotAPI.Sleep(ms);
+            Token.ThrowIfCancellationRequested();
+            BotAPI.Sleep(ms, Token);
+            Token.ThrowIfCancellationRequested();
         }
 
         public bool FindImage(string path, double threshold = 0.85, int x1 = 0, int y1 = 0, int x2 = 0, int y2 = 0)
         {
             Log($"FindImage({path}, {threshold})");
-            return BotAPI.FindImage(path, out _, out _, threshold, x1, y1, x2, y2);
+            Token.ThrowIfCancellationRequested();
+            return BotAPI.FindImage(path, out _, out _, threshold, x1, y1, x2, y2, Token);
         }
 
         public bool FindImageAndClick(string path, double threshold = 0.85, int offsetX = 0, int offsetY = 0)
         {
             Log($"FindImageAndClick({path})");
-            return BotAPI.FindImageAndClick(path, threshold, offsetX, offsetY);
+            Token.ThrowIfCancellationRequested();
+            return BotAPI.FindImageAndClick(path, threshold, offsetX, offsetY, Token);
         }
         public bool CheckColor(int x, int y, string hexColor, int tolerance = 10)
         {
             Log($"CheckColor({x}, {y}, {hexColor})");
+            Token.ThrowIfCancellationRequested();
             return BotAPI.CheckColor(x, y, hexColor, tolerance);
         }
 
@@ -55,14 +66,30 @@ namespace AutoBot.Engine
         public List<System.Drawing.Point> FindAllImages(string path, double threshold = 0.85)
         {
             Log($"FindAllImages({path})");
-            return BotAPI.FindAllImages(path, threshold);
+            Token.ThrowIfCancellationRequested();
+            return BotAPI.FindAllImages(path, threshold, Token);
         }
 
 
         public void KeyPress(byte key)
         {
             Log($"KeyPress({key})");
-            BotAPI.KeyPress(key);
+            Token.ThrowIfCancellationRequested();
+            BotAPI.KeyPress(key, Token);
+        }
+
+        public void KeyPress(string keyName)
+        {
+            Log($"KeyPress(\"{keyName}\")");
+            Token.ThrowIfCancellationRequested();
+            BotAPI.KeyPress(keyName, Token);
+        }
+
+        public void TypeText(string text)
+        {
+            Log($"TypeText(\"{text}\")");
+            Token.ThrowIfCancellationRequested();
+            BotAPI.TypeText(text, Token);
         }
     }
 
@@ -79,6 +106,11 @@ namespace AutoBot.Engine
                 var script = CSharpScript.Create(code, options, globalsType: typeof(ScriptContext));
                 var state = await script.RunAsync(context, cancellationToken);
                 return true;
+            }
+            catch (OperationCanceledException)
+            {
+                context.Log("Script execution was canceled.");
+                throw;
             }
             catch (Exception ex)
             {
@@ -322,6 +354,25 @@ if (FindImage(""Templates/button_ok.png"", 0.85))
                         code.AppendLine($"{indent}}}");
                         break;
 
+                    case "KeyPress":
+                        string action = GetProp("ActionType", "KeyPress");
+                        string keyOrText = GetProp("KeyOrText", "Enter");
+
+                        if (action.Equals("TypeText", StringComparison.OrdinalIgnoreCase))
+                        {
+                            code.AppendLine($"{indent}TypeText(\"{EscapeString(keyOrText)}\");");
+                        }
+                        else
+                        {
+                            code.AppendLine($"{indent}KeyPress(\"{EscapeString(keyOrText)}\");");
+                        }
+
+                        if (outEdges.TryGetValue(node.Id, out var kpOut) && kpOut.TryGetValue("Next", out var kpNext))
+                        {
+                            Traverse(kpNext, indentLevel);
+                        }
+                        break;
+
                     case "Loop":
                         int count = GetPropInt("Count", 5);
                         string loopVar = $"i_{++_loopCounter}";
@@ -331,7 +382,7 @@ if (FindImage(""Templates/button_ok.png"", 0.85))
                             // Бесконечный цикл: выполняется до остановки скрипта (отмены через CancellationToken).
                             code.AppendLine($"{indent}while (true)");
                             code.AppendLine($"{indent}{{");
-                            code.AppendLine($"{indent}    // Прерывание по отмене скрипта, если токен отмены поддерживается.");
+                            code.AppendLine($"{indent}    Token.ThrowIfCancellationRequested();");
                             if (outEdges.TryGetValue(node.Id, out var loopOut) && loopOut.TryGetValue("Body", out var bodyNext))
                             {
                                 Traverse(bodyNext, indentLevel + 1);
@@ -347,6 +398,7 @@ if (FindImage(""Templates/button_ok.png"", 0.85))
                             code.AppendLine($"{indent}int {loopVar} = 0;");
                             code.AppendLine($"{indent}for ({loopVar} = 0; {loopVar} < {count}; {loopVar}++)");
                             code.AppendLine($"{indent}{{");
+                            code.AppendLine($"{indent}    Token.ThrowIfCancellationRequested();");
                             if (outEdges.TryGetValue(node.Id, out var loopBodyOut) && loopBodyOut.TryGetValue("Body", out var bodyNext))
                             {
                                 Traverse(bodyNext, indentLevel + 1);
@@ -366,6 +418,13 @@ if (FindImage(""Templates/button_ok.png"", 0.85))
             Traverse(startNode.Id, 0);
             code.AppendLine("Log(\"Graph script finished.\");");
             return code.ToString();
+        }
+
+        private static string EscapeString(string s)
+        {
+            if (string.IsNullOrEmpty(s))
+                return string.Empty;
+            return s.Replace("\\", "\\\\").Replace("\"", "\\\"");
         }
     }
 

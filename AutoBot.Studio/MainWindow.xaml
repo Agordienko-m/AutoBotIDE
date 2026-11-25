@@ -78,6 +78,24 @@
                 </StackPanel>
             </StackPanel>
         </DataTemplate>
+        <DataTemplate DataType="{x:Type local:KeyPressNodeViewModel}">
+            <StackPanel Margin="4">
+                <TextBlock Text="Действие:" Foreground="#CCCCCC" FontSize="11" Margin="0,0,0,3"/>
+                <ComboBox SelectedItem="{Binding ActionType, UpdateSourceTrigger=PropertyChanged}" Width="160" Foreground="Black" BorderBrush="#555555">
+                    <ComboBox.ItemContainerStyle>
+                        <Style TargetType="ComboBoxItem">
+                            <Setter Property="Background" Value="#2D2D30"/>
+                            <Setter Property="Foreground" Value="White"/>
+                            <Setter Property="BorderThickness" Value="0"/>
+                        </Style>
+                    </ComboBox.ItemContainerStyle>
+                    <ComboBoxItem Content="KeyPress"/>
+                    <ComboBoxItem Content="TypeText"/>
+                </ComboBox>
+                <TextBlock Text="Клавиша / Текст:" Foreground="#CCCCCC" FontSize="11" Margin="0,8,0,3"/>
+                <TextBox Text="{Binding KeyOrText, UpdateSourceTrigger=PropertyChanged}" Width="160" Background="#1E1E1E" Foreground="White" BorderBrush="#555555"/>
+            </StackPanel>
+        </DataTemplate>
     </Window.Resources>
     <Grid Background="#1E1E1E">
         <Grid.RowDefinitions>
@@ -87,6 +105,29 @@
         </Grid.RowDefinitions>
         <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Center" Margin="5">
             <Button Content="Run" Click="OnRunClick" Margin="5" Padding="10,4" Background="#FF007ACC" Foreground="White" FontWeight="Bold"/>
+            <Button x:Name="StopButton" Content="Stop (F11)" Click="OnStopClick" Margin="5" Padding="10,4" FontWeight="Bold" IsEnabled="False">
+                <Button.Style>
+                    <Style TargetType="Button">
+                        <Setter Property="Background" Value="#5A1D1D"/>
+                        <Setter Property="Foreground" Value="#AAAAAA"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="Button">
+                                    <Border Background="{TemplateBinding Background}" CornerRadius="4" BorderThickness="1" BorderBrush="#333333">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
+                                    </Border>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                        <Style.Triggers>
+                            <Trigger Property="IsEnabled" Value="True">
+                                <Setter Property="Background" Value="#C42B1C"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+            </Button>
             <Button Content="Translate" Click="OnTranslateClick" Margin="5" Padding="10,4" Background="#FFD9534F" Foreground="White" FontWeight="Bold"/>
             <Button Content="Spy" Click="OnSpyClick" Margin="5" Padding="10,4" Background="#FF5CB85C" Foreground="White" FontWeight="Bold"/>
             <Button Content="Save" Click="OnSaveClick" Margin="5" Padding="10,4" Background="#2D2D30" Foreground="White" BorderBrush="#555555"/>
@@ -113,6 +154,7 @@
                         <Button Content="+ CheckColor" Command="{Binding AddCheckColorCommand}" Margin="4" Padding="8,3" Background="#3E3E42" Foreground="White"/>
                         <Button Content="+ Log" Command="{Binding AddLogCommand}" Margin="4" Padding="8,3" Background="#3E3E42" Foreground="White"/>
                         <Button Content="+ Цикл (Loop)" Command="{Binding AddLoopCommand}" Margin="4" Padding="8,3" Background="#3E3E42" Foreground="White"/>
+                        <Button Content="+ Клавиатура" Command="{Binding AddKeyPressCommand}" Margin="4" Padding="8,3" Background="#3E3E42" Foreground="White"/>
                     </StackPanel>
                     <Canvas x:Name="GraphCanvas" Grid.Row="1" Background="#232629" ClipToBounds="True" IsHitTestVisible="True">
                         <ItemsControl ItemsSource="{Binding Connections}"

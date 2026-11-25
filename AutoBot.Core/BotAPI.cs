@@ -25,9 +25,18 @@ namespace AutoBot.Core
             }
         }
 
-        public static void Sleep(int ms)
+        public static void Sleep(int ms, CancellationToken ct = default)
         {
-            System.Threading.Thread.Sleep(ms);
+            ct.ThrowIfCancellationRequested();
+            int slept = 0;
+            while (slept < ms)
+            {
+                int remaining = ms - slept;
+                int step = Math.Min(100, remaining);
+                System.Threading.Thread.Sleep(step);
+                slept += step;
+                ct.ThrowIfCancellationRequested();
+            }
         }
 
         public static void MoveTo(int x, int y)
@@ -35,35 +44,39 @@ namespace AutoBot.Core
             WinApi.SetCursorPos(x, y);
         }
 
-        public static void Click(int x, int y)
+        public static void Click(int x, int y, CancellationToken ct = default)
         {
+            ct.ThrowIfCancellationRequested();
             WinApi.SetCursorPos(x, y);
-            System.Threading.Thread.Sleep(50);
+            Sleep(50, ct);
             WinApi.mouse_event(WinApi.MOUSEEVENTF_LEFTDOWN, 0, 0, 0, 0);
-            System.Threading.Thread.Sleep(50);
+            Sleep(50, ct);
             WinApi.mouse_event(WinApi.MOUSEEVENTF_LEFTUP, 0, 0, 0, 0);
         }
 
-        public static void RightClick(int x, int y)
+        public static void RightClick(int x, int y, CancellationToken ct = default)
         {
+            ct.ThrowIfCancellationRequested();
             WinApi.SetCursorPos(x, y);
-            System.Threading.Thread.Sleep(50);
+            Sleep(50, ct);
             WinApi.mouse_event(WinApi.MOUSEEVENTF_RIGHTDOWN, 0, 0, 0, 0);
-            System.Threading.Thread.Sleep(50);
+            Sleep(50, ct);
             WinApi.mouse_event(WinApi.MOUSEEVENTF_RIGHTUP, 0, 0, 0, 0);
         }
 
-        public static void KeyPress(byte vkKey)
+        public static void KeyPress(byte vkKey, CancellationToken ct = default)
         {
+            ct.ThrowIfCancellationRequested();
             WinApi.keybd_event(vkKey, 0, WinApi.KEYEVENTF_KEYDOWN, 0);
-            System.Threading.Thread.Sleep(50);
+            Sleep(50, ct);
             WinApi.keybd_event(vkKey, 0, WinApi.KEYEVENTF_KEYUP, 0);
         }
 
-        public static bool FindImage(string templatePath, out int foundX, out int foundY, double threshold = 0.85, int x1 = 0, int y1 = 0, int x2 = 0, int y2 = 0)
+        public static bool FindImage(string templatePath, out int foundX, out int foundY, double threshold = 0.85, int x1 = 0, int y1 = 0, int x2 = 0, int y2 = 0, CancellationToken ct = default)
         {
             foundX = 0;
             foundY = 0;
+            ct.ThrowIfCancellationRequested();
             try
             {
                 string fullPath = templatePath;
@@ -136,31 +149,33 @@ namespace AutoBot.Core
             return false;
         }
 
-        public static bool FindImage(string templatePath, double threshold, out OpenCvSharp.Point foundPoint)
+        public static bool FindImage(string templatePath, double threshold, out OpenCvSharp.Point foundPoint, CancellationToken ct = default)
         {
-            bool success = FindImage(templatePath, out int fx, out int fy, threshold);
+            bool success = FindImage(templatePath, out int fx, out int fy, threshold, 0, 0, 0, 0, ct);
             foundPoint = new OpenCvSharp.Point(fx, fy);
             return success;
         }
 
-        public static bool FindImage(string templatePath, double threshold = 0.85)
+        public static bool FindImage(string templatePath, double threshold = 0.85, CancellationToken ct = default)
         {
-            return FindImage(templatePath, out _, out _, threshold);
+            return FindImage(templatePath, out _, out _, threshold, 0, 0, 0, 0, ct);
         }
 
-        public static bool FindImageAndClick(string templatePath, double threshold = 0.85, int offsetX = 0, int offsetY = 0)
+        public static bool FindImageAndClick(string templatePath, double threshold = 0.85, int offsetX = 0, int offsetY = 0, CancellationToken ct = default)
         {
-            if (FindImage(templatePath, out int fx, out int fy, threshold))
+            ct.ThrowIfCancellationRequested();
+            if (FindImage(templatePath, out int fx, out int fy, threshold, 0, 0, 0, 0, ct))
             {
-                Click(fx + offsetX, fy + offsetY);
+                Click(fx + offsetX, fy + offsetY, ct);
                 return true;
             }
             return false;
         }
 
-        public static List<System.Drawing.Point> FindAllImages(string templatePath, double threshold = 0.85)
+        public static List<System.Drawing.Point> FindAllImages(string templatePath, double threshold = 0.85, CancellationToken ct = default)
         {
             var results = new List<System.Drawing.Point>();
+            ct.ThrowIfCancellationRequested();
             try
             {
                 string fullPath = templatePath;
@@ -305,6 +320,132 @@ namespace AutoBot.Core
             catch
             {
                 return false;
+            }
+        }
+
+        public static void KeyPress(string keyName, CancellationToken ct = default)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (string.IsNullOrEmpty(keyName))
+                return;
+
+            var parts = keyName.Split('+');
+            var keys = new List<byte>(parts.Length);
+
+            foreach (var part in parts)
+            {
+                var vk = GetVk(part.Trim());
+                if (vk.HasValue)
+                    keys.Add(vk.Value);
+            }
+
+            if (keys.Count == 0)
+                return;
+
+            // Нажимаем все клавиши (модификаторы сначала)
+            foreach (var vk in keys)
+                WinApi.keybd_event(vk, 0, WinApi.KEYEVENTF_KEYDOWN, 0);
+
+            Sleep(50, ct);
+
+            // Отпускаем в обратном порядке
+            for (int i = keys.Count - 1; i >= 0; i--)
+                WinApi.keybd_event(keys[i], 0, WinApi.KEYEVENTF_KEYUP, 0);
+        }
+
+        private static byte? GetVk(string keyName)
+        {
+            if (string.IsNullOrEmpty(keyName))
+                return null;
+
+            keyName = keyName.Trim().ToUpperInvariant();
+
+            // Одиночные буквы A-Z и цифры 0-9
+            if (keyName.Length == 1)
+            {
+                char c = keyName[0];
+                if (c >= 'A' && c <= 'Z') return (byte)c;
+                if (c >= '0' && c <= '9') return (byte)c;
+            }
+
+            return keyName switch
+            {
+                "ENTER" or "RETURN" => 0x0D,
+                "ESCAPE" or "ESC" => 0x1B,
+                "SPACE" => 0x20,
+                "TAB" => 0x09,
+                "BACKSPACE" or "BS" => 0x08,
+                "DELETE" or "DEL" => 0x2E,
+                "UP" => 0x26,
+                "DOWN" => 0x28,
+                "LEFT" => 0x25,
+                "RIGHT" => 0x27,
+                "CONTROL" or "CTRL" => 0x11,
+                "ALT" => 0x12,
+                "SHIFT" => 0x10,
+                "WIN" or "LWIN" or "RWIN" => 0x5B,
+                "F1" => 0x70,
+                "F2" => 0x71,
+                "F3" => 0x72,
+                "F4" => 0x73,
+                "F5" => 0x74,
+                "F6" => 0x75,
+                "F7" => 0x76,
+                "F8" => 0x77,
+                "F9" => 0x78,
+                "F10" => 0x79,
+                "F11" => 0x7A,
+                "F12" => 0x7B,
+                _ => null
+            };
+        }
+
+        public static void TypeText(string text, CancellationToken ct = default)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (string.IsNullOrEmpty(text))
+                return;
+
+            foreach (char c in text)
+            {
+                ct.ThrowIfCancellationRequested();
+
+                var inputs = new[]
+                {
+                    new WinApi.INPUT
+                    {
+                        type = WinApi.INPUT_KEYBOARD,
+                        u = new WinApi.InputUnion
+                        {
+                            ki = new WinApi.KEYBDINPUT
+                            {
+                                wVk = 0,
+                                wScan = (ushort)c,
+                                dwFlags = WinApi.KEYEVENTF_UNICODE,
+                                time = 0,
+                                dwExtraInfo = IntPtr.Zero
+                            }
+                        }
+                    },
+                    new WinApi.INPUT
+                    {
+                        type = WinApi.INPUT_KEYBOARD,
+                        u = new WinApi.InputUnion
+                        {
+                            ki = new WinApi.KEYBDINPUT
+                            {
+                                wVk = 0,
+                                wScan = (ushort)c,
+                                dwFlags = WinApi.KEYEVENTF_UNICODE | WinApi.KEYEVENTF_KEYUP,
+                                time = 0,
+                                dwExtraInfo = IntPtr.Zero
+                            }
+                        }
+                    }
+                };
+
+                WinApi.SendInput((uint)inputs.Length, inputs, System.Runtime.InteropServices.Marshal.SizeOf(typeof(WinApi.INPUT)));
+                Sleep(12, ct); // 10–15 мс между символами
             }
         }
 
