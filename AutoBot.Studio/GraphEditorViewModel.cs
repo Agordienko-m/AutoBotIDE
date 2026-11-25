@@ -260,6 +260,27 @@ namespace AutoBot.Studio
         }
     }
 
+    public class LoopNodeViewModel : NodeViewModel
+    {
+        private int _count = 5;
+
+        public int Count
+        {
+            get => _count;
+            set { _count = value; OnPropertyChanged(); }
+        }
+
+        public LoopNodeViewModel()
+        {
+            TypeName = "Loop";
+            Title = "Цикл (Loop)";
+            Inputs.Add(new ConnectorViewModel { Name = "In", IsInput = true });
+            Outputs.Add(new ConnectorViewModel { Name = "Body", IsInput = false });
+            Outputs.Add(new ConnectorViewModel { Name = "Completed", IsInput = false });
+            InitializeConnectors();
+        }
+    }
+
     public class ConnectionViewModel : INotifyPropertyChanged
     {
         private ConnectorViewModel _source;
@@ -395,6 +416,7 @@ namespace AutoBot.Studio
         public double? Threshold { get; set; }
         public bool? ClickIfFound { get; set; }
         public string? HexColor { get; set; }
+        public int? Count { get; set; }
         public string? Message { get; set; }
     }
 
@@ -424,6 +446,7 @@ namespace AutoBot.Studio
         public ICommand AddFindImageCommand { get; }
         public ICommand AddCheckColorCommand { get; }
         public ICommand AddLogCommand { get; }
+        public ICommand AddLoopCommand { get; }
 
         public GraphEditorViewModel()
         {
@@ -463,6 +486,12 @@ namespace AutoBot.Studio
             {
                 int count = Nodes.Count;
                 Nodes.Add(new LogNodeViewModel { CanvasX = 150 + (count % 5) * 40, CanvasY = 150 + (count / 5) * 40 });
+            });
+
+            AddLoopCommand = new RelayCommand(_ =>
+            {
+                int count = Nodes.Count;
+                Nodes.Add(new LoopNodeViewModel { CanvasX = 150 + (count % 5) * 40, CanvasY = 150 + (count / 5) * 40 });
             });
         }
 
@@ -504,6 +533,10 @@ namespace AutoBot.Studio
                 else if (vm is LogNodeViewModel l)
                 {
                     enode.Properties["Message"] = l.Message;
+                }
+                else if (vm is LoopNodeViewModel lp)
+                {
+                    enode.Properties["Count"] = lp.Count;
                 }
 
                 engineNodes.Add(enode);
@@ -595,6 +628,9 @@ namespace AutoBot.Studio
                     case LogNodeViewModel l:
                         ndto.Message = l.Message;
                         break;
+                    case LoopNodeViewModel lp:
+                        ndto.Count = lp.Count;
+                        break;
                 }
 
                 dto.Nodes.Add(ndto);
@@ -662,6 +698,7 @@ namespace AutoBot.Studio
                     "FindImage" => new FindImageNodeViewModel(),
                     "CheckColor" => new CheckColorNodeViewModel(),
                     "Log" => new LogNodeViewModel(),
+                    "Loop" => new LoopNodeViewModel(),
                     _ => null
                 };
 
@@ -694,6 +731,9 @@ namespace AutoBot.Studio
                         break;
                     case LogNodeViewModel l:
                         if (ndto.Message != null) l.Message = ndto.Message;
+                        break;
+                    case LoopNodeViewModel lp:
+                        if (ndto.Count.HasValue) lp.Count = ndto.Count.Value;
                         break;
                 }
 

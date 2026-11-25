@@ -27,6 +27,7 @@ namespace AutoBot.Studio
 
         private int _lastX, _lastY;
         private string _lastHex = "#000000";
+        private bool _isClosed;
 
         public SpyWindow(MainWindow mainWindow)
         {
@@ -63,6 +64,7 @@ namespace AutoBot.Studio
 
         private void OnWindowClosed(object? sender, EventArgs e)
         {
+            _isClosed = true;
             _timer?.Stop();
             _timer = null;
 
@@ -244,6 +246,7 @@ namespace AutoBot.Studio
                 await System.Threading.Tasks.Task.Delay(1000);
             }
 
+            if (_isClosed) return;
             OpenSnipper();
         }
 
@@ -254,6 +257,8 @@ namespace AutoBot.Studio
 
         private void OpenSnipper()
         {
+            if (_isClosed || (!IsLoaded && PresentationSource.FromVisual(this) == null)) return;
+
             Bitmap? frozenBmp = null;
             try
             {
@@ -320,9 +325,12 @@ namespace AutoBot.Studio
             }
             finally
             {
-                Show();
-                WindowState = WindowState.Normal;
-                Activate();
+                if (!_isClosed)
+                {
+                    Show();
+                    WindowState = WindowState.Normal;
+                    Activate();
+                }
             }
         }
 

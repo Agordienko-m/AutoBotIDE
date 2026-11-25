@@ -120,6 +120,8 @@ if (FindImage(""Templates/button_ok.png"", 0.85))
 
     public static class GraphTranslator
     {
+        private static int _loopCounter;
+
         public static string Translate(List<GraphNode> nodes, List<GraphConnection> connections)
         {
             if (nodes == null || nodes.Count == 0)
@@ -318,6 +320,43 @@ if (FindImage(""Templates/button_ok.png"", 0.85))
                             Traverse(ccFalseNext, indentLevel + 1);
                         }
                         code.AppendLine($"{indent}}}");
+                        break;
+
+                    case "Loop":
+                        int count = GetPropInt("Count", 5);
+                        string loopVar = $"i_{++_loopCounter}";
+
+                        if (count <= 0)
+                        {
+                            // Бесконечный цикл: выполняется до остановки скрипта (отмены через CancellationToken).
+                            code.AppendLine($"{indent}while (true)");
+                            code.AppendLine($"{indent}{{");
+                            code.AppendLine($"{indent}    // Прерывание по отмене скрипта, если токен отмены поддерживается.");
+                            if (outEdges.TryGetValue(node.Id, out var loopOut) && loopOut.TryGetValue("Body", out var bodyNext))
+                            {
+                                Traverse(bodyNext, indentLevel + 1);
+                            }
+                            code.AppendLine($"{indent}}}");
+                            if (outEdges.TryGetValue(node.Id, out var loopOut2) && loopOut2.TryGetValue("Completed", out var completedNext))
+                            {
+                                Traverse(completedNext, indentLevel);
+                            }
+                        }
+                        else
+                        {
+                            code.AppendLine($"{indent}int {loopVar} = 0;");
+                            code.AppendLine($"{indent}for ({loopVar} = 0; {loopVar} < {count}; {loopVar}++)");
+                            code.AppendLine($"{indent}{{");
+                            if (outEdges.TryGetValue(node.Id, out var loopBodyOut) && loopBodyOut.TryGetValue("Body", out var bodyNext))
+                            {
+                                Traverse(bodyNext, indentLevel + 1);
+                            }
+                            code.AppendLine($"{indent}}}");
+                            if (outEdges.TryGetValue(node.Id, out var loopCompletedOut) && loopCompletedOut.TryGetValue("Completed", out var completedNext))
+                            {
+                                Traverse(completedNext, indentLevel);
+                            }
+                        }
                         break;
                 }
 
