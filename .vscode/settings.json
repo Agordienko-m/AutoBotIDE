@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "files": {
+    ".csproj": true,
+    ".sln": true
+  },
+  "editor": {
+    "indentStyle": "space",
+    "tabSize": 4,
+    "trimTrailingWhitespace": true,
+    "insertFinalNewline": true,
+    "searchOnType": false,
+    "searchCaseSensitive": false,
+    "searchUseRegex": false,
+    "searchInFiles": ["**/*.cs", "**/*.txt", "**/*.json"]
+  },
+  "editor.codeActionsOnSave": {
+    "source.fixAll": "explicit",
+    "source.formatDocument": "explicit",
+    "source.sortImports": "explicit"
+  },
+  "files.exclude": [
+    "**/bin/**",
+    "**/obj/**",
+    "**/*.suo",
+    "**/.vs/**",
+    "**/*~*",
+    "**/*.user"
+  ],
+  "files.watchExtensions": ["csproj", "sln"],
+  "files.excludeExtensions": [".ipk", ".ipk.json", ".ps1", ".bat"]
+}

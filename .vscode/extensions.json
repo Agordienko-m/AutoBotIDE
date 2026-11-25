@@ -1,0 +1,35 @@
+{
+  "version": "0.2.0",
+  "recommendations": [
+    {
+      "id": "ms-vscode.csharp",
+      "title": "C# / Visual Studio Code for .NET",
+      "publisher": "Microsoft",
+      "version": "^1.80.0"
+    },
+    {
+      "id": "ms-vscode.git",
+      "title": "Git",
+      "publisher": "GitHub",
+      "version": "^2.34.0"
+    },
+    {
+      "id": "ms-vscode.vscode-csproj",
+      "title": "VS Code C# Project Support",
+      "publisher": "Microsoft",
+      "version": "^1.6.0"
+    },
+    {
+      "id": "ms-vscode.csharp-wpf",
+      "title": "C# WPF Extensions",
+      "publisher": "Microsoft",
+      "version": "~>2.0.0"
+    },
+    {
+      "id": "johndoe1802.vscode-extensions",
+      "title": ".NET 8 Tools for Visual Studio Code",
+      "publisher": "johndoe1802",
+      "version": "~>1.0.0"
+    }
+  ]
+}

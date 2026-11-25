@@ -1,0 +1,47 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "AutoBot Studio - Run (Debug)",
+      "type": "dotnet",
+      "request": "launch",
+      "project": "./AutoBot.Studio/AutoBot.Studio.csproj",
+      "args": "--no-build",
+      "outFiles": "${build.outputDirectory}/**/*",
+      "skipBuild": true,
+      "preLaunchTask": "dotnet:restore"
+    },
+    {
+      "name": "AutoBot Studio - Run (No Output Window)",
+      "type": "dotnet",
+      "request": "launch",
+      "project": "./AutoBot.Studio/AutoBot.Studio.csproj",
+      "args": "--no-build",
+      "outFiles": "${build.outputDirectory}/**/*",
+      "skipBuild": true,
+      "preLaunchTask": "dotnet:restore"
+    },
+    {
+      "name": "AutoBot.Core - Run (Debug)",
+      "type": "dotnet",
+      "request": "launch",
+      "project": "./AutoBot.Core/AutoBot.Core.csproj",
+      "outFiles": "${build.outputDirectory}/**/*"
+    },
+    {
+      "name": "AutoBot.Engine - Run (Debug)",
+      "type": "dotnet",
+      "request": "launch",
+      "project": "./AutoBot.Engine/AutoBot.Engine.csproj",
+      "outFiles": "${build.outputDirectory}/**/*"
+    },
+    {
+      "name": "Run dotnet restore",
+      "type": "shell",
+      "command": "dotnet",
+      "args": ["restore"],
+      "problemMatcher": null,
+      "isTerminal": true
+    }
+  ]
+}

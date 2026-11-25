@@ -1,0 +1,27 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.8.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AutoBot.Core", "AutoBot.Core\AutoBot.Core.csproj", "{B10A42E1-C345-48F1-92B1-4A596E7E5A12}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AutoBot.Engine", "AutoBot.Engine\AutoBot.Engine.csproj", "{C23B58F2-D456-49F2-A3C2-5B607F8F6B23}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AutoBot.Studio", "AutoBot.Studio\AutoBot.Studio.csproj", "{D34C6903-E567-4A34-B4D3-6C718F9F7C34}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{B10A42E1-C345-48F1-92B1-4A596E7E5A12}.Debug|Any CPU = Debug|Any CPU
+		{B10A42E1-C345-48F1-92B1-4A596E7E5A12}.Release|Any CPU = Release|Any CPU
+		{C23B58F2-D456-49F2-A3C2-5B607F8F6B23}.Debug|Any CPU = Debug|Any CPU
+		{C23B58F2-D456-49F2-A3C2-5B607F8F6B23}.Release|Any CPU = Release|Any CPU
+		{D34C6903-E567-4A34-B4D3-6C718F9F7C34}.Debug|Any CPU = Debug|Any CPU
+		{D34C6903-E567-4A34-B4D3-6C718F9F7C34}.Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

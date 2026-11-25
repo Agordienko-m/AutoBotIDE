@@ -1,0 +1,24 @@
+<Window x:Class="AutoBot.Studio.SpyOverlayWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="SpyOverlayWindow" Height="450" Width="800"
+        WindowStyle="None" AllowsTransparency="True" ResizeMode="NoResize" Background="Black"
+        Topmost="True" ShowInTaskbar="False" Cursor="Cross">
+    <Grid>
+        <Image x:Name="FrozenImage" Stretch="Fill" IsHitTestVisible="False"/>
+        
+        <!-- Selection Rectangle Preview -->
+        <Canvas x:Name="OverlayCanvas" IsHitTestVisible="False">
+            <Border x:Name="SelectionBox" BorderBrush="#FFFF0000" BorderThickness="2" Background="#33FF0000"
+                    Visibility="Collapsed">
+            </Border>
+
+            <!-- Compact Cursor Tooltip -->
+            <Border x:Name="CursorTooltip" HorizontalAlignment="Left" VerticalAlignment="Top"
+                    Background="#CC1E1E1E" BorderBrush="#FFFF0000" BorderThickness="1" CornerRadius="3" Padding="4,2">
+                <TextBlock x:Name="CursorTooltipText" Text="0x0 | ESC — отмена" Foreground="White" FontSize="11" FontWeight="Normal"/>
+            </Border>
+        </Canvas>
+    </Grid>
+</Window>
+
