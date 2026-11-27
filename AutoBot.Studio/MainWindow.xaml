@@ -113,6 +113,16 @@
                 <TextBox Text="{Binding ValueExpression, UpdateSourceTrigger=PropertyChanged}" Width="150" Background="#1E1E1E" Foreground="White" BorderBrush="#555555"/>
             </StackPanel>
         </DataTemplate>
+        <DataTemplate DataType="{x:Type local:CallNodeViewModel}">
+            <StackPanel Margin="4">
+                <TextBlock Text="Целевая функция:" Foreground="#CCCCCC" FontSize="11" Margin="0,0,0,3"/>
+                <ComboBox ItemsSource="{Binding DataContext.Functions, RelativeSource={RelativeSource AncestorType=Window}}"
+                          DisplayMemberPath="Name"
+                          SelectedValuePath="Name"
+                          SelectedValue="{Binding TargetFunctionName, UpdateSourceTrigger=PropertyChanged}"
+                          Foreground="Black" Background="#1E1E1E" BorderBrush="#555555" Width="150" Margin="0,2"/>
+            </StackPanel>
+        </DataTemplate>
     </Window.Resources>
     <Grid Background="#1E1E1E">
         <Grid.RowDefinitions>
@@ -155,17 +165,46 @@
                         <Button Content="+ Свой код" Command="{Binding AddCodeCommand}" Margin="4" Padding="8,3" Background="#3E3E42" Foreground="White"/>
                         <Button Content="+ Условие" Command="{Binding AddIfCommand}" Margin="4" Padding="8,3" Background="#3E3E42" Foreground="White"/>
                         <Button Content="+ Переменная" Command="{Binding AddSetVariableCommand}" Margin="4" Padding="8,3" Background="#3E3E42" Foreground="White"/>
+                        <Button Content="+ Вызов (Call)" Command="{Binding AddCallCommand}" Margin="4" Padding="8,3" Background="#3E3E42" Foreground="White"/>
                         <Button Content="-" Click="OnZoomMinus" Margin="4" Padding="8,3" Background="#3E3E42" Foreground="White" Width="30" Height="25"/>
                         <Button Content="100%" Click="OnZoomReset" Margin="4" Padding="8,3" Background="#3E3E42" Foreground="White" Width="50" Height="25"/>
                         <Button Content="+" Click="OnZoomPlus" Margin="4" Padding="8,3" Background="#3E3E42" Foreground="White" Width="30" Height="25"/>
                     </WrapPanel>
-                    <Border Background="#181818" ClipToBounds="True" MouseWheel="OnGraphMouseWheel" Grid.Row="1"
-        MouseLeftButtonDown="OnGraphMouseLeftButtonDown"
-        MouseLeftButtonUp="OnGraphMouseLeftButtonUp"
-        MouseMove="OnGraphMouseMove"
-        MouseRightButtonDown="OnGraphMouseRightButtonDown"
-        MouseRightButtonUp="OnGraphMouseRightButtonUp">
-                    <Canvas x:Name="GraphCanvas" Grid.Row="1" Background="#232629" IsHitTestVisible="True">
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="160"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Боковая панель функций -->
+                        <Border Grid.Column="0" Background="#252526" BorderBrush="#3E3E42" BorderThickness="0,0,1,0">
+                            <StackPanel Margin="8">
+                                <TextBlock Text="Функции" Foreground="#CCCCCC" FontWeight="Bold" FontSize="13" Margin="0,0,0,8"/>
+                                <ListBox ItemsSource="{Binding Functions}" SelectedItem="{Binding ActiveFunction, Mode=TwoWay}"
+                                         DisplayMemberPath="Name" Foreground="White" Background="#252526" BorderBrush="#3E3E42"
+                                         Margin="0,0,0,8" Height="180"/>
+                                <TextBlock Text="Имя:" Foreground="#CCCCCC" FontSize="11" Margin="0,0,4,0"/>
+                                <TextBox Text="{Binding ActiveFunction.Name, UpdateSourceTrigger=PropertyChanged}"
+                                         Background="#1E1E1E" Foreground="White" BorderBrush="#555555" Margin="0,0,0,8"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="+ Функция" Command="{Binding AddFunctionCommand}"
+                                            Background="#3E3E42" Foreground="White" BorderBrush="#555555"
+                                            Margin="0,0,4,0" Padding="6,2" FontSize="11"/>
+                                    <Button Content="Удалить" Command="{Binding DeleteFunctionCommand}" CommandParameter="{Binding ActiveFunction}"
+                                            Background="#3E3E42" Foreground="White" BorderBrush="#555555"
+                                            Padding="6,2" FontSize="11"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Холст графа -->
+                        <Border Grid.Column="1" Background="#181818" ClipToBounds="True" MouseWheel="OnGraphMouseWheel"
+                                MouseLeftButtonDown="OnGraphMouseLeftButtonDown"
+                                MouseLeftButtonUp="OnGraphMouseLeftButtonUp"
+                                MouseMove="OnGraphMouseMove"
+                                MouseRightButtonDown="OnGraphMouseRightButtonDown"
+                                MouseRightButtonUp="OnGraphMouseRightButtonUp">
+                            <Canvas x:Name="GraphCanvas" Background="#232629" IsHitTestVisible="True">
                         <Canvas.RenderTransform>
                             <TransformGroup>
                                 <ScaleTransform x:Name="CanvasScale" ScaleX="1.0" ScaleY="1.0"/>
@@ -174,20 +213,33 @@
                         </Canvas.RenderTransform>
 <ItemsControl ItemsSource="{Binding Connections}"
                                       Width="{Binding ActualWidth, ElementName=GraphCanvas}"
-                                      Height="{Binding ActualHeight, ElementName=GraphCanvas}"
-                                      IsHitTestVisible="False">
+                                      Height="{Binding ActualHeight, ElementName=GraphCanvas}">
                             <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate><Canvas/></ItemsPanelTemplate>
+                                <ItemsPanelTemplate><Canvas Background="{x:Null}"/></ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Path Data="{Binding CurveGeometry}" Stroke="#4CAF50" StrokeThickness="2" Fill="Transparent" Tag="{Binding}">
-                                            <Path.ContextMenu>
-                                                <ContextMenu>
-                                                    <MenuItem Header="Удалить связь" Click="DeleteConnection_Click"/>
-                                                </ContextMenu>
-                                            </Path.ContextMenu>
-                                        </Path>
+                                    <Path Data="{Binding CurveGeometry}" Fill="Transparent" Tag="{Binding}" DataContext="{Binding}"
+                                          IsHitTestVisible="True" Cursor="Hand"
+                                          MouseLeftButtonDown="ConnectionPath_MouseLeftButtonDown">
+                                        <Path.Style>
+                                            <Style TargetType="Path">
+                                                <Setter Property="Stroke" Value="#4CAF50"/>
+                                                <Setter Property="StrokeThickness" Value="3"/>
+                                                <Style.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter Property="Stroke" Value="#FF5252"/>
+                                                        <Setter Property="StrokeThickness" Value="4"/>
+                                                    </Trigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Path.Style>
+                                        <Path.ContextMenu>
+                                            <ContextMenu DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}">
+                                                <MenuItem Header="Удалить связь" Click="DeleteConnection_Click"/>
+                                            </ContextMenu>
+                                        </Path.ContextMenu>
+                                    </Path>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
@@ -241,8 +293,9 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                    </Canvas>
-            </Border>
+                            </Canvas>
+                        </Border>
+                    </Grid>
                 </Grid>
             </TabItem>
         </TabControl>

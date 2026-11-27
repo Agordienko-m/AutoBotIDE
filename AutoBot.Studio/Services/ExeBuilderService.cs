@@ -29,14 +29,12 @@ namespace AutoBot.Studio.Services
                 string tempBuildDir = Path.Combine(Path.GetTempPath(), $"AutoBotBuild_{Guid.NewGuid():N}");
                 Directory.CreateDirectory(tempBuildDir);
                 log($"Временная папка сборки: {tempBuildDir}");
-                string baseDir = AppDomain.CurrentDomain.BaseDirectory;
-                var dlls = Directory.GetFiles(baseDir, "*.dll", SearchOption.TopDirectoryOnly);
-                foreach (var dll in dlls)
-                {
-                    string dest = Path.Combine(tempBuildDir, Path.GetFileName(dll));
-                    File.Copy(dll, dest, overwrite: true);
-                }
-                log($"Скопировано {dlls.Length} библиотек (.dll) в папку сборки.");
+                string baseDir = AppContext.BaseDirectory;
+                // Копируем все DLL среды, сохраняя относительную структуру папок.
+                // Это гарантирует попадание в проект бота и всех управляющих сборок
+                // (AutoBot.Engine, OpenCvSharp, Microsoft.CodeAnalysis и т.д.), и
+                // нативной OpenCvSharpExtern.dll (из корня или из runtimes/win-x64/native).
+                CopyAllDllsRecursively(baseDir, tempBuildDir, log);
                 string engineDllPath = Path.Combine(baseDir, "AutoBot.Engine.dll");
                 if (!File.Exists(engineDllPath))
                 {
@@ -290,6 +288,20 @@ namespace BotRunner
                 string? line = await reader.ReadLineAsync();
                 if (line != null)
                     log(line);
+            }
+        }
+
+        private static void CopyAllDllsRecursively(string sourceDir, string destinationDir, Action<string> log)
+        {
+            Directory.CreateDirectory(destinationDir);
+
+            foreach (var file in Directory.GetFiles(sourceDir, "*.dll", SearchOption.AllDirectories))
+            {
+                string relativePath = Path.GetRelativePath(sourceDir, file);
+                string destFile = Path.Combine(destinationDir, relativePath);
+                Directory.CreateDirectory(Path.GetDirectoryName(destFile)!);
+                File.Copy(file, destFile, overwrite: true);
+                log($"Скопирован: {relativePath}");
             }
         }
 

@@ -519,6 +519,7 @@ namespace AutoBot.Studio
         public string? Condition { get; set; }
         public string? VariableName { get; set; }
         public string? ValueExpression { get; set; }
+        public string? TargetFunctionName { get; set; }
     }
 
     public class ConnectionDto
@@ -529,17 +530,111 @@ namespace AutoBot.Studio
         public string TargetPort { get; set; } = "";
     }
 
+    public class SubGraphDto
+    {
+        public string Name { get; set; } = "";
+        public List<NodeDto> Nodes { get; set; } = new();
+        public List<ConnectionDto> Connections { get; set; } = new();
+    }
+
     public class GraphProjectDto
     {
         public List<NodeDto> Nodes { get; set; } = new();
         public List<ConnectionDto> Connections { get; set; } = new();
+        public List<SubGraphDto>? Functions { get; set; }
         public string CodeText { get; set; } = "";
+    }
+
+    /// <summary>
+    /// Подпрограмма (функция) — отдельный граф со своими узлами и связями.
+    /// </summary>
+    public class SubGraphViewModel : INotifyPropertyChanged
+    {
+        private string _name;
+
+        public string Name
+        {
+            get => _name;
+            set { _name = value; OnPropertyChanged(); }
+        }
+
+        public ObservableCollection<NodeViewModel> Nodes { get; } = new();
+        public ObservableCollection<ConnectionViewModel> Connections { get; } = new();
+
+        public SubGraphViewModel(string name)
+        {
+            _name = name;
+            // При создании подпрограммы автоматически добавляется стартовый узел.
+            Nodes.Add(new StartNodeViewModel());
+        }
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+        protected void OnPropertyChanged([CallerMemberName] string? name = null) =>
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+    }
+
+    /// <summary>
+    /// Узел вызова подпрограммы (аналог Call в Kibor).
+    /// </summary>
+    public class CallNodeViewModel : NodeViewModel
+    {
+        private string _targetFunctionName = "";
+
+        public string TargetFunctionName
+        {
+            get => _targetFunctionName;
+            set { _targetFunctionName = value; OnPropertyChanged(); }
+        }
+
+        public CallNodeViewModel()
+        {
+            TypeName = "Call";
+            Title = "Вызов (Call)";
+            Inputs.Add(new ConnectorViewModel { Name = "In", IsInput = true });
+            Outputs.Add(new ConnectorViewModel { Name = "Next", IsInput = false });
+            InitializeConnectors();
+        }
     }
 
     public class GraphEditorViewModel : INotifyPropertyChanged
     {
-        public ObservableCollection<NodeViewModel> Nodes { get; } = new();
-        public ObservableCollection<ConnectionViewModel> Connections { get; } = new();
+        private SubGraphViewModel? _activeFunction;
+
+        public ObservableCollection<SubGraphViewModel> Functions { get; } = new();
+
+        /// <summary>
+        /// Резервная пустая коллекция узлов, чтобы избежать NullReferenceException,
+        /// если ActiveFunction временно равен null.
+        /// </summary>
+        private readonly ObservableCollection<NodeViewModel> _emptyNodes = new();
+
+        /// <summary>
+        /// Резервная пустая коллекция связей, чтобы избежать NullReferenceException,
+        /// если ActiveFunction временно равен null.
+        /// </summary>
+        private readonly ObservableCollection<ConnectionViewModel> _emptyConnections = new();
+
+        public SubGraphViewModel ActiveFunction
+        {
+            get => _activeFunction ?? Functions.FirstOrDefault()!;
+            set
+            {
+                // Защита от null: если значение сбросилось в null, подставляем первую доступную функцию.
+                if (value == null && Functions.Count > 0)
+                    value = Functions[0];
+
+                if (_activeFunction != value)
+                {
+                    _activeFunction = value;
+                    OnPropertyChanged(nameof(ActiveFunction));
+                    OnPropertyChanged(nameof(Nodes));
+                    OnPropertyChanged(nameof(Connections));
+                }
+            }
+        }
+
+        public ObservableCollection<NodeViewModel> Nodes => ActiveFunction?.Nodes ?? _emptyNodes;
+        public ObservableCollection<ConnectionViewModel> Connections => ActiveFunction?.Connections ?? _emptyConnections;
 
         public ICommand AddStartCommand { get; }
         public ICommand AddClickCommand { get; }
@@ -553,10 +648,18 @@ namespace AutoBot.Studio
         public ICommand AddIfCommand { get; }
 
         public ICommand AddSetVariableCommand { get; }
+        public ICommand AddCallCommand { get; }
+
+        public ICommand AddFunctionCommand { get; }
+        public ICommand DeleteFunctionCommand { get; }
+
+        private int _functionCounter = 1;
 
         public GraphEditorViewModel()
         {
-            Nodes.Add(new StartNodeViewModel { CanvasX = 100, CanvasY = 100 });
+            var main = new SubGraphViewModel("Main");
+            Functions.Add(main);
+            ActiveFunction = main;
 
             AddStartCommand = new RelayCommand(_ =>
             {
@@ -617,10 +720,32 @@ namespace AutoBot.Studio
                 Nodes.Add(new IfNodeViewModel { CanvasX = 150 + (count3 % 5) * 40, CanvasY = 150 + (count3 / 5) * 40 });
             });
 
-            AddSetVariableCommand = new RelayCommand(_ =>
+            AddCallCommand = new RelayCommand(_ =>
             {
-                int count4 = Nodes.Count;
-                Nodes.Add(new SetVariableNodeViewModel { CanvasX = 150 + (count4 % 5) * 40, CanvasY = 150 + (count4 / 5) * 40 });
+                int count5 = Nodes.Count;
+                Nodes.Add(new CallNodeViewModel { CanvasX = 150 + (count5 % 5) * 40, CanvasY = 150 + (count5 / 5) * 40 });
+            });
+
+            AddFunctionCommand = new RelayCommand(_ =>
+            {
+                string newName = $"Sub_{_functionCounter++}";
+                while (Functions.Any(f => f.Name == newName))
+                    newName = $"Sub_{_functionCounter++}";
+
+                var sub = new SubGraphViewModel(newName);
+                Functions.Add(sub);
+                ActiveFunction = sub;
+            });
+
+            DeleteFunctionCommand = new RelayCommand(param =>
+            {
+                if (param is not SubGraphViewModel target) return;
+                if (target.Name == "Main")
+                    return; // Запрещено удалять главную функцию.
+
+                Functions.Remove(target);
+                if (ReferenceEquals(ActiveFunction, target))
+                    ActiveFunction = Functions.FirstOrDefault() ?? new SubGraphViewModel("Main");
             });
         }
 
@@ -685,6 +810,10 @@ namespace AutoBot.Studio
                 {
                     enode.Properties["Condition"] = ifn.Condition;
                 }
+                else if (vm is CallNodeViewModel call)
+                {
+                    enode.Properties["TargetFunctionName"] = call.TargetFunctionName;
+                }
 
                 engineNodes.Add(enode);
             }
@@ -730,7 +859,60 @@ namespace AutoBot.Studio
                 }
             }
 
-            return ScriptEngine.TranslateGraph(engineNodes, engineConnections);
+            // Собираем подпрограммы (кроме "Main") для транслятора.
+            var subFunctions = new List<(string Name, List<ScriptEngine.GraphNode> Nodes, List<ScriptEngine.GraphConnection> Connections)>();
+            foreach (var sub in Functions)
+            {
+                if (sub.Name == "Main") continue;
+
+                var subNodes = new List<ScriptEngine.GraphNode>();
+                foreach (var vm in sub.Nodes)
+                {
+                    var enode = new ScriptEngine.GraphNode
+                    {
+                        Id = vm.Id,
+                        Type = vm.TypeName,
+                        Properties = new Dictionary<string, object>()
+                    };
+
+                    if (vm is CallNodeViewModel call)
+                    {
+                        enode.Properties["TargetFunctionName"] = call.TargetFunctionName;
+                    }
+
+                    subNodes.Add(enode);
+                }
+
+                var subConns = new List<ScriptEngine.GraphConnection>();
+                foreach (var conn in sub.Connections)
+                {
+                    if (conn.Source == null || conn.Target == null) continue;
+                    string srcId = null, srcPort = conn.Source.Name;
+                    foreach (var vm in sub.Nodes)
+                    {
+                        if (vm.Outputs.Contains(conn.Source)) { srcId = vm.Id; break; }
+                    }
+                    string tgtId = null, tgtPort = conn.Target.Name;
+                    foreach (var vm in sub.Nodes)
+                    {
+                        if (vm.Inputs.Contains(conn.Target)) { tgtId = vm.Id; break; }
+                    }
+                    if (!string.IsNullOrEmpty(srcId) && !string.IsNullOrEmpty(tgtId))
+                    {
+                        subConns.Add(new ScriptEngine.GraphConnection
+                        {
+                            SourceNodeId = srcId,
+                            SourcePort = srcPort,
+                            TargetNodeId = tgtId,
+                            TargetPort = tgtPort
+                        });
+                    }
+                }
+
+                subFunctions.Add((sub.Name, subNodes, subConns));
+            }
+
+            return ScriptEngine.TranslateGraph(engineNodes, engineConnections, subFunctions);
         }
 
         public void SaveToFile(string filePath, string codeText)
@@ -739,7 +921,8 @@ namespace AutoBot.Studio
             {
                 CodeText = codeText,
                 Nodes = new List<NodeDto>(),
-                Connections = new List<ConnectionDto>()
+                Connections = new List<ConnectionDto>(),
+                Functions = new List<SubGraphDto>()
             };
 
             foreach (var node in Nodes)
@@ -792,6 +975,9 @@ namespace AutoBot.Studio
                         ndto.VariableName = svm.VariableName;
                         ndto.ValueExpression = svm.ValueExpression;
                         break;
+                    case CallNodeViewModel call:
+                        ndto.TargetFunctionName = call.TargetFunctionName;
+                        break;
                 }
 
                 dto.Nodes.Add(ndto);
@@ -833,6 +1019,108 @@ namespace AutoBot.Studio
                 }
             }
 
+            // Сохраняем все подпрограммы проекта.
+            foreach (var sub in Functions)
+            {
+                var subDto = new SubGraphDto { Name = sub.Name };
+
+                foreach (var node in sub.Nodes)
+                {
+                    var ndto = new NodeDto
+                    {
+                        Id = node.Id,
+                        TypeName = node.TypeName,
+                        CanvasX = node.CanvasX,
+                        CanvasY = node.CanvasY
+                    };
+
+                    switch (node)
+                    {
+                        case ClickNodeViewModel c:
+                            ndto.X = c.X;
+                            ndto.Y = c.Y;
+                            ndto.Button = c.Button;
+                            break;
+                        case SleepNodeViewModel s:
+                            ndto.Milliseconds = s.Milliseconds;
+                            break;
+                        case FindImageNodeViewModel f:
+                            ndto.TemplatePath = f.TemplatePath;
+                            ndto.Threshold = f.Threshold;
+                            ndto.ClickIfFound = f.ClickIfFound;
+                            break;
+                        case CheckColorNodeViewModel cc:
+                            ndto.X = cc.X;
+                            ndto.Y = cc.Y;
+                            ndto.HexColor = cc.HexColor;
+                            break;
+                        case LogNodeViewModel l:
+                            ndto.Message = l.Message;
+                            break;
+                        case LoopNodeViewModel lp:
+                            ndto.Count = lp.Count;
+                            break;
+                        case KeyPressNodeViewModel kp:
+                            ndto.ActionType = kp.ActionType;
+                            ndto.KeyOrText = kp.KeyOrText;
+                            break;
+                        case CodeNodeViewModel cn:
+                            ndto.CodeContent = cn.CodeContent;
+                            break;
+                        case IfNodeViewModel ifn:
+                            ndto.Condition = ifn.Condition;
+                            break;
+                        case SetVariableNodeViewModel svm:
+                            ndto.VariableName = svm.VariableName;
+                            ndto.ValueExpression = svm.ValueExpression;
+                            break;
+                        case CallNodeViewModel call:
+                            ndto.TargetFunctionName = call.TargetFunctionName;
+                            break;
+                    }
+
+                    subDto.Nodes.Add(ndto);
+                }
+
+                foreach (var conn in sub.Connections)
+                {
+                    if (conn.Source == null || conn.Target == null) continue;
+
+                    string srcId = "";
+                    foreach (var vm in sub.Nodes)
+                    {
+                        if (vm.Outputs.Contains(conn.Source))
+                        {
+                            srcId = vm.Id;
+                            break;
+                        }
+                    }
+
+                    string tgtId = "";
+                    foreach (var vm in sub.Nodes)
+                    {
+                        if (vm.Inputs.Contains(conn.Target))
+                        {
+                            tgtId = vm.Id;
+                            break;
+                        }
+                    }
+
+                    if (!string.IsNullOrEmpty(srcId) && !string.IsNullOrEmpty(tgtId))
+                    {
+                        subDto.Connections.Add(new ConnectionDto
+                        {
+                            SourceNodeId = srcId,
+                            SourcePort = conn.Source.Name,
+                            TargetNodeId = tgtId,
+                            TargetPort = conn.Target.Name
+                        });
+                    }
+                }
+
+                dto.Functions.Add(subDto);
+            }
+
             var options = new JsonSerializerOptions { WriteIndented = true };
             File.WriteAllText(filePath, JsonSerializer.Serialize(dto, options));
         }
@@ -846,94 +1134,170 @@ namespace AutoBot.Studio
             if (dto == null)
                 return string.Empty;
 
-            Connections.Clear();
-            Nodes.Clear();
+            Functions.Clear();
 
-            foreach (var ndto in dto.Nodes)
+            bool hasFunctions = dto.Functions != null && dto.Functions.Count > 0;
+
+            if (hasFunctions)
             {
-                NodeViewModel node = ndto.TypeName switch
+                // Новый формат: загружаем все подпрограммы.
+                foreach (var subDto in dto.Functions)
                 {
-                    "Start" => new StartNodeViewModel(),
-                    "Click" => new ClickNodeViewModel(),
-                    "Sleep" => new SleepNodeViewModel(),
-                    "FindImage" => new FindImageNodeViewModel(),
-                    "CheckColor" => new CheckColorNodeViewModel(),
-                    "Log" => new LogNodeViewModel(),
-                    "Loop" => new LoopNodeViewModel(),
-                    "Code" => new CodeNodeViewModel(),
-                    "If" => new IfNodeViewModel(),
-                    "SetVariable" => new SetVariableNodeViewModel(),
-                    _ => null
-                };
+                    var sub = new SubGraphViewModel(subDto.Name);
+                    sub.Nodes.Clear();
+                    sub.Connections.Clear();
 
-                if (node == null)
-                    continue;
+                    foreach (var ndto in subDto.Nodes)
+                    {
+                        var node = CreateNodeFromDto(ndto);
+                        if (node == null) continue;
 
-                node.Id = ndto.Id;
-                node.CanvasX = ndto.CanvasX;
-                node.CanvasY = ndto.CanvasY;
+                        node.Id = ndto.Id;
+                        node.CanvasX = ndto.CanvasX;
+                        node.CanvasY = ndto.CanvasY;
 
-                switch (node)
-                {
-                    case ClickNodeViewModel c:
-                        if (ndto.X.HasValue) c.X = ndto.X.Value;
-                        if (ndto.Y.HasValue) c.Y = ndto.Y.Value;
-                        if (ndto.Button != null) c.Button = ndto.Button;
-                        break;
-                    case SleepNodeViewModel s:
-                        if (ndto.Milliseconds.HasValue) s.Milliseconds = ndto.Milliseconds.Value;
-                        break;
-                    case FindImageNodeViewModel f:
-                        if (ndto.TemplatePath != null) f.TemplatePath = ndto.TemplatePath;
-                        if (ndto.Threshold.HasValue) f.Threshold = ndto.Threshold.Value;
-                        if (ndto.ClickIfFound.HasValue) f.ClickIfFound = ndto.ClickIfFound.Value;
-                        break;
-                    case CheckColorNodeViewModel cc:
-                        if (ndto.X.HasValue) cc.X = ndto.X.Value;
-                        if (ndto.Y.HasValue) cc.Y = ndto.Y.Value;
-                        if (ndto.HexColor != null) cc.HexColor = ndto.HexColor;
-                        break;
-                    case LogNodeViewModel l:
-                        if (ndto.Message != null) l.Message = ndto.Message;
-                        break;
-                    case LoopNodeViewModel lp:
-                        if (ndto.Count.HasValue) lp.Count = ndto.Count.Value;
-                        break;
-                    case KeyPressNodeViewModel kp:
-                        if (ndto.ActionType != null) kp.ActionType = ndto.ActionType;
-                        if (ndto.KeyOrText != null) kp.KeyOrText = ndto.KeyOrText;
-                        break;
-                    case CodeNodeViewModel cn:
-                        if (ndto.CodeContent != null) cn.CodeContent = ndto.CodeContent;
-                        break;
-                    case IfNodeViewModel ifn:
-                        if (ndto.Condition != null) ifn.Condition = ndto.Condition;
-                        break;
-                    case SetVariableNodeViewModel svm:
-                        if (ndto.VariableName != null) svm.VariableName = ndto.VariableName;
-                        if (ndto.ValueExpression != null) svm.ValueExpression = ndto.ValueExpression;
-                        break;
+                        ApplyDtoToNode(node, ndto);
+
+                        sub.Nodes.Add(node);
+                    }
+
+                    foreach (var c in subDto.Connections)
+                    {
+                        var sourceNode = sub.Nodes.FirstOrDefault(n => n.Id == c.SourceNodeId);
+                        var targetNode = sub.Nodes.FirstOrDefault(n => n.Id == c.TargetNodeId);
+                        if (sourceNode == null || targetNode == null) continue;
+
+                        var sourceConnector = sourceNode.Outputs.FirstOrDefault(o => o.Name == c.SourcePort);
+                        var targetConnector = targetNode.Inputs.FirstOrDefault(i => i.Name == c.TargetPort);
+                        if (sourceConnector == null || targetConnector == null) continue;
+
+                        sub.Connections.Add(new ConnectionViewModel(sourceConnector, targetConnector));
+                    }
+
+                    Functions.Add(sub);
                 }
 
-                Nodes.Add(node);
+                var main = Functions.FirstOrDefault(f => f.Name == "Main") ?? Functions.FirstOrDefault();
+                if (main == null)
+                {
+                    main = new SubGraphViewModel("Main");
+                    Functions.Add(main);
+                }
+                ActiveFunction = main;
+                return dto.CodeText ?? string.Empty;
             }
-
-            foreach (var c in dto.Connections)
+            else
             {
-                var sourceNode = Nodes.FirstOrDefault(n => n.Id == c.SourceNodeId);
-                var targetNode = Nodes.FirstOrDefault(n => n.Id == c.TargetNodeId);
-                if (sourceNode == null || targetNode == null)
-                    continue;
+                // Старый формат без списка функций — загружаем в "Main".
+                var main = Functions.FirstOrDefault(f => f.Name == "Main");
+                if (main == null)
+                {
+                    main = new SubGraphViewModel("Main");
+                    Functions.Add(main);
+                }
+                ActiveFunction = main;
 
-                var sourceConnector = sourceNode.Outputs.FirstOrDefault(o => o.Name == c.SourcePort);
-                var targetConnector = targetNode.Inputs.FirstOrDefault(i => i.Name == c.TargetPort);
-                if (sourceConnector == null || targetConnector == null)
-                    continue;
+                main.Nodes.Clear();
+                main.Connections.Clear();
 
-                Connections.Add(new ConnectionViewModel(sourceConnector, targetConnector));
+                foreach (var ndto in dto.Nodes)
+                {
+                    var node = CreateNodeFromDto(ndto);
+                    if (node == null) continue;
+
+                    node.Id = ndto.Id;
+                    node.CanvasX = ndto.CanvasX;
+                    node.CanvasY = ndto.CanvasY;
+
+                    ApplyDtoToNode(node, ndto);
+
+                    main.Nodes.Add(node);
+                }
+
+                foreach (var c in dto.Connections)
+                {
+                    var sourceNode = main.Nodes.FirstOrDefault(n => n.Id == c.SourceNodeId);
+                    var targetNode = main.Nodes.FirstOrDefault(n => n.Id == c.TargetNodeId);
+                    if (sourceNode == null || targetNode == null)
+                        continue;
+
+                    var sourceConnector = sourceNode.Outputs.FirstOrDefault(o => o.Name == c.SourcePort);
+                    var targetConnector = targetNode.Inputs.FirstOrDefault(i => i.Name == c.TargetPort);
+                    if (sourceConnector == null || targetConnector == null)
+                        continue;
+
+                    main.Connections.Add(new ConnectionViewModel(sourceConnector, targetConnector));
+                }
+
+                return dto.CodeText ?? string.Empty;
             }
+        }
 
-            return dto.CodeText ?? string.Empty;
+        private static NodeViewModel? CreateNodeFromDto(NodeDto ndto)
+        {
+            return ndto.TypeName switch
+            {
+                "Start" => new StartNodeViewModel(),
+                "Click" => new ClickNodeViewModel(),
+                "Sleep" => new SleepNodeViewModel(),
+                "FindImage" => new FindImageNodeViewModel(),
+                "CheckColor" => new CheckColorNodeViewModel(),
+                "Log" => new LogNodeViewModel(),
+                "Loop" => new LoopNodeViewModel(),
+                "Code" => new CodeNodeViewModel(),
+                "If" => new IfNodeViewModel(),
+                "SetVariable" => new SetVariableNodeViewModel(),
+                "Call" => new CallNodeViewModel(),
+                _ => null
+            };
+        }
+
+        private static void ApplyDtoToNode(NodeViewModel node, NodeDto ndto)
+        {
+            switch (node)
+            {
+                case ClickNodeViewModel c:
+                    if (ndto.X.HasValue) c.X = ndto.X.Value;
+                    if (ndto.Y.HasValue) c.Y = ndto.Y.Value;
+                    if (ndto.Button != null) c.Button = ndto.Button;
+                    break;
+                case SleepNodeViewModel s:
+                    if (ndto.Milliseconds.HasValue) s.Milliseconds = ndto.Milliseconds.Value;
+                    break;
+                case FindImageNodeViewModel f:
+                    if (ndto.TemplatePath != null) f.TemplatePath = ndto.TemplatePath;
+                    if (ndto.Threshold.HasValue) f.Threshold = ndto.Threshold.Value;
+                    if (ndto.ClickIfFound.HasValue) f.ClickIfFound = ndto.ClickIfFound.Value;
+                    break;
+                case CheckColorNodeViewModel cc:
+                    if (ndto.X.HasValue) cc.X = ndto.X.Value;
+                    if (ndto.Y.HasValue) cc.Y = ndto.Y.Value;
+                    if (ndto.HexColor != null) cc.HexColor = ndto.HexColor;
+                    break;
+                case LogNodeViewModel l:
+                    if (ndto.Message != null) l.Message = ndto.Message;
+                    break;
+                case LoopNodeViewModel lp:
+                    if (ndto.Count.HasValue) lp.Count = ndto.Count.Value;
+                    break;
+                case KeyPressNodeViewModel kp:
+                    if (ndto.ActionType != null) kp.ActionType = ndto.ActionType;
+                    if (ndto.KeyOrText != null) kp.KeyOrText = ndto.KeyOrText;
+                    break;
+                case CodeNodeViewModel cn:
+                    if (ndto.CodeContent != null) cn.CodeContent = ndto.CodeContent;
+                    break;
+                case IfNodeViewModel ifn:
+                    if (ndto.Condition != null) ifn.Condition = ndto.Condition;
+                    break;
+                case SetVariableNodeViewModel svm:
+                    if (ndto.VariableName != null) svm.VariableName = ndto.VariableName;
+                    if (ndto.ValueExpression != null) svm.ValueExpression = ndto.ValueExpression;
+                    break;
+                case CallNodeViewModel call:
+                    call.TargetFunctionName = ndto.TargetFunctionName ?? "";
+                    break;
+            }
         }
 
         public event PropertyChangedEventHandler? PropertyChanged;

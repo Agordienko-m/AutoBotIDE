@@ -32,6 +32,15 @@ namespace AutoBot.Studio
 
             _graphService = new GraphService(_graphViewModel, GraphCanvas, NodesItemsControl, Dispatcher);
 
+            // При смене активной функции перерисовываем кривые Bezier по центрам портов.
+            _graphViewModel.PropertyChanged += (s, e) =>
+            {
+                if (e.PropertyName == nameof(GraphEditorViewModel.ActiveFunction))
+                {
+                    Dispatcher.BeginInvoke(new Action(() => _graphService.UpdateAllConnectorAnchors()));
+                }
+            };
+
             CodeEditor.Text = @"// Welcome to AutoBotIDE C# Scripting!
 // Available API: Click(x, y), RightClick(x, y), MoveTo(x, y), Sleep(ms), FindImage(path), KeyPress(key)
 
@@ -229,7 +238,29 @@ Log(""Bot script finished successfully!"");
 
         private void DeleteConnection_Click(object sender, RoutedEventArgs e)
         {
-            _graphService.DeleteConnection(sender, e);
+            if (sender is MenuItem menuItem)
+            {
+                ConnectionViewModel? conn = menuItem.DataContext as ConnectionViewModel;
+                if (conn == null && menuItem.Parent is ContextMenu contextMenu
+                    && contextMenu.PlacementTarget is FrameworkElement placementTarget)
+                {
+                    conn = placementTarget.DataContext as ConnectionViewModel;
+                }
+
+                if (conn != null)
+                {
+                    _graphViewModel.Connections.Remove(conn);
+                }
+            }
+        }
+
+        private void ConnectionPath_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            if (e.ClickCount == 2 && sender is FrameworkElement el && el.DataContext is ConnectionViewModel conn)
+            {
+                _graphViewModel.Connections.Remove(conn);
+                e.Handled = true;
+            }
         }
         private void BrowseImage_Click(object sender, RoutedEventArgs e)
         {

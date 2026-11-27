@@ -1,4 +1,5 @@
 using System;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis.CSharp.Scripting;
@@ -179,9 +180,9 @@ if (FindImage(""Templates/button_ok.png"", 0.85))
 ";
         }
 
-        public static string TranslateGraph(List<GraphNode> nodes, List<GraphConnection> connections)
+        public static string TranslateGraph(List<GraphNode> nodes, List<GraphConnection> connections, List<(string Name, List<GraphNode> Nodes, List<GraphConnection> Connections)>? subFunctions = null)
         {
-            return GraphTranslator.Translate(nodes, connections);
+            return GraphTranslator.Translate(nodes, connections, subFunctions);
         }
     public class GraphNode
     {
@@ -202,7 +203,7 @@ if (FindImage(""Templates/button_ok.png"", 0.85))
     {
         private static int _loopCounter;
 
-        public static string Translate(List<GraphNode> nodes, List<GraphConnection> connections)
+        public static string Translate(List<GraphNode> nodes, List<GraphConnection> connections, List<(string Name, List<GraphNode> Nodes, List<GraphConnection> Connections)>? subFunctions = null)
         {
             if (nodes == null || nodes.Count == 0)
                 return "// No nodes in graph";
@@ -497,12 +498,43 @@ if (FindImage(""Templates/button_ok.png"", 0.85))
                             }
                         }
                         break;
+
+                    case "Call":
+                        string targetFunc = GetProp("TargetFunctionName", "");
+                        string callName = SanitizeFunctionName(targetFunc);
+                        if (!string.IsNullOrEmpty(callName))
+                            code.AppendLine($"{indent}CallSub_{callName}();");
+                        if (outEdges.TryGetValue(node.Id, out var callOut) && callOut.TryGetValue("Next", out var callNext))
+                        {
+                            Traverse(callNext, indentLevel);
+                        }
+                        break;
                 }
 
                 recursionStack.Remove(currentNodeId);
             }
 
             Traverse(startNode.Id, 0);
+
+            if (subFunctions != null)
+            {
+                foreach (var sub in subFunctions)
+                {
+                    if (string.Equals(sub.Name, "Main", StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    string funcName = SanitizeFunctionName(sub.Name);
+                    if (string.IsNullOrEmpty(funcName))
+                        funcName = "Sub";
+
+                    code.AppendLine();
+                    code.AppendLine($"void CallSub_{funcName}()");
+                    code.AppendLine("{");
+                    TranslateSubGraph(code, sub, 1);
+                    code.AppendLine("}");
+                }
+            }
+
             code.AppendLine("Log(\"Graph script finished.\");");
             return code.ToString();
         }
@@ -512,6 +544,92 @@ if (FindImage(""Templates/button_ok.png"", 0.85))
             if (string.IsNullOrEmpty(s))
                 return string.Empty;
             return s.Replace("\\", "\\\\").Replace("\"", "\\\"");
+        }
+
+        private static void TranslateSubGraph(StringBuilder code, (string Name, List<GraphNode> Nodes, List<GraphConnection> Connections) sub, int indentLevel)
+        {
+            if (sub.Nodes == null || sub.Nodes.Count == 0) { code.AppendLine("    // Empty sub-graph"); return; }
+            var subNodeMap = sub.Nodes.ToDictionary(n => n.Id, n => n);
+            var subStart = sub.Nodes.FirstOrDefault(n => n.Type == "Start");
+            if (subStart == null) return;
+            var subOutEdges = new Dictionary<string, Dictionary<string, string>>();
+            foreach (var conn in sub.Connections ?? new List<GraphConnection>())
+            {
+                if (!subOutEdges.ContainsKey(conn.SourceNodeId)) subOutEdges[conn.SourceNodeId] = new Dictionary<string, string>();
+                subOutEdges[conn.SourceNodeId][conn.SourcePort] = conn.TargetNodeId;
+            }
+            var subVisited = new HashSet<string>();
+            var subRecursion = new HashSet<string>();
+            int subLabelCounter = 1;
+            var subLabels = new Dictionary<string, string>();
+            void TraverseSub(string currentNodeId, int level)
+            {
+                if (string.IsNullOrEmpty(currentNodeId) || !subNodeMap.ContainsKey(currentNodeId)) return;
+                string indent = new string(' ', level * 4);
+                var node = subNodeMap[currentNodeId];
+                if (subRecursion.Contains(currentNodeId))
+                {
+                    if (!subLabels.ContainsKey(currentNodeId)) subLabels[currentNodeId] = $"Label_{subLabelCounter++}";
+                    code.AppendLine($"{indent}goto {subLabels[currentNodeId]};");
+                    return;
+                }
+                if (subLabels.TryGetValue(currentNodeId, out string label))
+                {
+                    if (subVisited.Contains(currentNodeId)) { code.AppendLine($"{indent}goto {label};"); return; }
+                    code.AppendLine($"{indent}{label}:");
+                }
+                subRecursion.Add(currentNodeId);
+                subVisited.Add(currentNodeId);
+                string GetSubProp(string key, string defaultValue = "")
+                {
+                    if (node.Properties.TryGetValue(key, out var val) && val != null) return val.ToString();
+                    return defaultValue;
+                }
+                switch (node.Type)
+                {
+                    case "Start":
+                        if (subOutEdges.TryGetValue(node.Id, out var sOut) && sOut.TryGetValue("Next", out var sNext)) TraverseSub(sNext, level);
+                        break;
+                    case "Click":
+                        int scx = 0, scy = 0;
+                        if (node.Properties.TryGetValue("X", out var vx) && vx is int ix) scx = ix;
+                        else if (node.Properties.TryGetValue("X", out var vx2) && int.TryParse(vx2.ToString(), out int px)) scx = px;
+                        if (node.Properties.TryGetValue("Y", out var vy) && vy is int iy) scy = iy;
+                        else if (node.Properties.TryGetValue("Y", out var vy2) && int.TryParse(vy2.ToString(), out int py)) scy = py;
+                        string sbtn = GetSubProp("Button", "Left");
+                        if (sbtn.Equals("Right", StringComparison.OrdinalIgnoreCase)) code.AppendLine($"{indent}RightClick({scx}, {scy});");
+                        else code.AppendLine($"{indent}Click({scx}, {scy});");
+                        if (subOutEdges.TryGetValue(node.Id, out var sOut2) && sOut2.TryGetValue("Next", out var sNext2)) TraverseSub(sNext2, level);
+                        break;
+                    case "Sleep":
+                        int sms = 1000;
+                        if (node.Properties.TryGetValue("Milliseconds", out var vm) && vm is int im) sms = im;
+                        else if (node.Properties.TryGetValue("Milliseconds", out var vm2) && int.TryParse(vm2.ToString(), out int pm)) sms = pm;
+                        code.AppendLine($"{indent}Sleep({sms});");
+                        if (subOutEdges.TryGetValue(node.Id, out var sOut3) && sOut3.TryGetValue("Next", out var sNext3)) TraverseSub(sNext3, level);
+                        break;
+                    case "Log":
+                        string smsg = GetSubProp("Message", "Log message");
+                        code.AppendLine($"{indent}Log(\"{EscapeString(smsg)}\");");
+                        if (subOutEdges.TryGetValue(node.Id, out var sOut4) && sOut4.TryGetValue("Next", out var sNext4)) TraverseSub(sNext4, level);
+                        break;
+                    case "Call":
+                        string scallTarget = GetSubProp("TargetFunctionName", "");
+                        string scallName = SanitizeFunctionName(scallTarget);
+                        if (!string.IsNullOrEmpty(scallName)) code.AppendLine($"{indent}CallSub_{scallName}();");
+                        if (subOutEdges.TryGetValue(node.Id, out var sOut5) && sOut5.TryGetValue("Next", out var sNext5)) TraverseSub(sNext5, level);
+                        break;
+                    default: break;
+                }
+                subRecursion.Remove(currentNodeId);
+            }
+            TraverseSub(subStart.Id, indentLevel);
+        }
+
+        private static string SanitizeFunctionName(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return string.Empty;
+            return new string(name.Select(ch => char.IsLetterOrDigit(ch) || ch == '_' ? ch : '_').ToArray());
         }
     }
 

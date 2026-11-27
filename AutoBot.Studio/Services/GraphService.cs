@@ -237,10 +237,26 @@ namespace AutoBot.Studio.Services
 
         public void DeleteConnection(object sender, RoutedEventArgs e)
         {
+            ConnectionViewModel? conn = null;
+
+            // Контекстное меню на линии: OriginalSource — MenuItem.
+            // DataContext MenuItem заполняется через Path.Tag (см. MainWindow.xaml,
+            // ContextMenu.DataContext = PlacementTarget.Tag).
             if (e.OriginalSource is MenuItem mi && mi.DataContext is ConnectionViewModel c)
-                _vm.Connections.Remove(c);
-            else if (e.OriginalSource is Line ln && ln.Tag is ConnectionViewModel c2)
-                _vm.Connections.Remove(c2);
+                conn = c;
+            // Прямой клик по кривой Bezie: OriginalSource — Path, его Tag — ConnectionViewModel.
+            else if (e.OriginalSource is Path p && p.Tag is ConnectionViewModel c2)
+                conn = c2;
+
+            if (conn == null) return;
+
+            // Очищаем привязки к портам Source/Target, чтобы после удаления связи
+            // не оставались «висячие» ссылки на разъёмы узлов.
+            conn.Source = null!;
+            conn.Target = null!;
+
+            // Удаляем именно из текущей активной коллекции (ActiveFunction.Connections).
+            _vm.Connections.Remove(conn);
         }
 
         /// <summary>
