@@ -96,6 +96,23 @@
                 <TextBox Text="{Binding KeyOrText, UpdateSourceTrigger=PropertyChanged}" Width="160" Background="#1E1E1E" Foreground="White" BorderBrush="#555555"/>
             </StackPanel>
         </DataTemplate>
+        <DataTemplate DataType="{x:Type local:CodeNodeViewModel}">
+            <TextBox Text="{Binding CodeContent, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" Height="70" Background="#1E1E1E" Foreground="White" BorderBrush="#555555" Margin="4,4,4,2" FontFamily="Consolas" FontSize="12"/>
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type local:IfNodeViewModel}">
+            <StackPanel Orientation="Horizontal" Margin="4">
+                <TextBlock Text="Условие:" Foreground="#CCCCCC" VerticalAlignment="Center"/>
+                <TextBox Text="{Binding Condition, UpdateSourceTrigger=PropertyChanged}" Width="150" Background="#1E1E1E" Foreground="White" BorderBrush="#555555" Margin="2,0,0,0"/>
+            </StackPanel>
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type local:SetVariableNodeViewModel}">
+            <StackPanel Orientation="Horizontal" Margin="4">
+                <TextBlock Text="Имя переменной:" Foreground="#CCCCCC" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                <TextBox Text="{Binding VariableName, UpdateSourceTrigger=PropertyChanged}" Width="100" Background="#1E1E1E" Foreground="White" BorderBrush="#555555"/>
+                <TextBlock Text="Значение:" Foreground="#CCCCCC" VerticalAlignment="Center" Margin="10,0,5,0"/>
+                <TextBox Text="{Binding ValueExpression, UpdateSourceTrigger=PropertyChanged}" Width="150" Background="#1E1E1E" Foreground="White" BorderBrush="#555555"/>
+            </StackPanel>
+        </DataTemplate>
     </Window.Resources>
     <Grid Background="#1E1E1E">
         <Grid.RowDefinitions>
@@ -106,27 +123,9 @@
         <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Center" Margin="5">
             <Button Content="Run" Click="OnRunClick" Margin="5" Padding="10,4" Background="#FF007ACC" Foreground="White" FontWeight="Bold"/>
             <Button x:Name="StopButton" Content="Stop (F11)" Click="OnStopClick" Margin="5" Padding="10,4" FontWeight="Bold" IsEnabled="False">
-                <Button.Style>
-                    <Style TargetType="Button">
-                        <Setter Property="Background" Value="#5A1D1D"/>
-                        <Setter Property="Foreground" Value="#AAAAAA"/>
-                        <Setter Property="Template">
-                            <Setter.Value>
-                                <ControlTemplate TargetType="Button">
-                                    <Border Background="{TemplateBinding Background}" CornerRadius="4" BorderThickness="1" BorderBrush="#333333">
-                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
-                                    </Border>
-                                </ControlTemplate>
-                            </Setter.Value>
-                        </Setter>
-                        <Style.Triggers>
-                            <Trigger Property="IsEnabled" Value="True">
-                                <Setter Property="Background" Value="#C42B1C"/>
-                                <Setter Property="Foreground" Value="White"/>
-                            </Trigger>
-                        </Style.Triggers>
-                    </Style>
-                </Button.Style>
+                
+                    
+                
             </Button>
             <Button Content="Translate" Click="OnTranslateClick" Margin="5" Padding="10,4" Background="#FFD9534F" Foreground="White" FontWeight="Bold"/>
             <Button Content="Spy" Click="OnSpyClick" Margin="5" Padding="10,4" Background="#FF5CB85C" Foreground="White" FontWeight="Bold"/>
@@ -134,6 +133,7 @@
             <Button Content="Load" Click="OnLoadClick" Margin="5" Padding="10,4" Background="#2D2D30" Foreground="White" BorderBrush="#555555"/>
             <Button Content="Minimize" Click="MinimizeStudio" Margin="5" Padding="10,4" Background="#2D2D30" Foreground="White" BorderBrush="#555555"/>
             <Button Content="Restore" Click="RestoreStudio" Margin="5" Padding="10,4" Background="#2D2D30" Foreground="White" BorderBrush="#555555"/>
+            <Button Content="Build .exe" Click="OnBuildExeClick" Margin="5" Padding="10,4" Background="#2E7D32" Foreground="White" BorderBrush="#4CAF50"/>
         </StackPanel>
         <TabControl x:Name="MainTabControl" Grid.Row="1" SelectedIndex="0" Background="#232629" BorderBrush="#444444">
             <TabItem Header="Code Editor">
@@ -145,19 +145,34 @@
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
-                    <StackPanel Grid.Row="0" Orientation="Horizontal" Background="#2D2D30" Margin="0,0,0,2">
+                    <WrapPanel Grid.Row="0" Orientation="Horizontal" Background="#2D2D30" Margin="0,0,0,2">
                         <TextBlock Text="Добавить узел:" Foreground="#CCCCCC" VerticalAlignment="Center" Margin="8,0"/>
                         <Button Content="+ Start" Command="{Binding AddStartCommand}" Margin="4" Padding="8,3" Background="#3E3E42" Foreground="White"/>
                         <Button Content="+ Click" Command="{Binding AddClickCommand}" Margin="4" Padding="8,3" Background="#3E3E42" Foreground="White"/>
                         <Button Content="+ Sleep" Command="{Binding AddSleepCommand}" Margin="4" Padding="8,3" Background="#3E3E42" Foreground="White"/>
-                        <Button Content="+ FindImage" Command="{Binding AddFindImageCommand}" Margin="4" Padding="8,3" Background="#3E3E42" Foreground="White"/>
-                        <Button Content="+ CheckColor" Command="{Binding AddCheckColorCommand}" Margin="4" Padding="8,3" Background="#3E3E42" Foreground="White"/>
-                        <Button Content="+ Log" Command="{Binding AddLogCommand}" Margin="4" Padding="8,3" Background="#3E3E42" Foreground="White"/>
-                        <Button Content="+ Цикл (Loop)" Command="{Binding AddLoopCommand}" Margin="4" Padding="8,3" Background="#3E3E42" Foreground="White"/>
+                        <Button Content="+ Цикл" Command="{Binding AddLoopCommand}" Margin="4" Padding="8,3" Background="#3E3E42" Foreground="White"/>
                         <Button Content="+ Клавиатура" Command="{Binding AddKeyPressCommand}" Margin="4" Padding="8,3" Background="#3E3E42" Foreground="White"/>
-                    </StackPanel>
-                    <Canvas x:Name="GraphCanvas" Grid.Row="1" Background="#232629" ClipToBounds="True" IsHitTestVisible="True">
-                        <ItemsControl ItemsSource="{Binding Connections}"
+                        <Button Content="+ Свой код" Command="{Binding AddCodeCommand}" Margin="4" Padding="8,3" Background="#3E3E42" Foreground="White"/>
+                        <Button Content="+ Условие" Command="{Binding AddIfCommand}" Margin="4" Padding="8,3" Background="#3E3E42" Foreground="White"/>
+                        <Button Content="+ Переменная" Command="{Binding AddSetVariableCommand}" Margin="4" Padding="8,3" Background="#3E3E42" Foreground="White"/>
+                        <Button Content="-" Click="OnZoomMinus" Margin="4" Padding="8,3" Background="#3E3E42" Foreground="White" Width="30" Height="25"/>
+                        <Button Content="100%" Click="OnZoomReset" Margin="4" Padding="8,3" Background="#3E3E42" Foreground="White" Width="50" Height="25"/>
+                        <Button Content="+" Click="OnZoomPlus" Margin="4" Padding="8,3" Background="#3E3E42" Foreground="White" Width="30" Height="25"/>
+                    </WrapPanel>
+                    <Border Background="#181818" ClipToBounds="True" MouseWheel="OnGraphMouseWheel" Grid.Row="1"
+        MouseLeftButtonDown="OnGraphMouseLeftButtonDown"
+        MouseLeftButtonUp="OnGraphMouseLeftButtonUp"
+        MouseMove="OnGraphMouseMove"
+        MouseRightButtonDown="OnGraphMouseRightButtonDown"
+        MouseRightButtonUp="OnGraphMouseRightButtonUp">
+                    <Canvas x:Name="GraphCanvas" Grid.Row="1" Background="#232629" IsHitTestVisible="True">
+                        <Canvas.RenderTransform>
+                            <TransformGroup>
+                                <ScaleTransform x:Name="CanvasScale" ScaleX="1.0" ScaleY="1.0"/>
+                                <TranslateTransform x:Name="CanvasTranslate" X="0" Y="0"/>
+                            </TransformGroup>
+                        </Canvas.RenderTransform>
+<ItemsControl ItemsSource="{Binding Connections}"
                                       Width="{Binding ActualWidth, ElementName=GraphCanvas}"
                                       Height="{Binding ActualHeight, ElementName=GraphCanvas}"
                                       IsHitTestVisible="False">
@@ -166,65 +181,68 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Path Data="{Binding CurveGeometry}" Stroke="#00BFFF" StrokeThickness="2.5" Fill="Transparent" Tag="{Binding}">
-                                        <Path.ContextMenu>
-                                            <ContextMenu><MenuItem Header="Удалить связь" Click="DeleteConnection_Click"/></ContextMenu>
-                                        </Path.ContextMenu>
-                                    </Path>
+                                    <Path Data="{Binding CurveGeometry}" Stroke="#4CAF50" StrokeThickness="2" Fill="Transparent" Tag="{Binding}">
+                                            <Path.ContextMenu>
+                                                <ContextMenu>
+                                                    <MenuItem Header="Удалить связь" Click="DeleteConnection_Click"/>
+                                                </ContextMenu>
+                                            </Path.ContextMenu>
+                                        </Path>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <ItemsControl x:Name="NodesItemsControl" ItemsSource="{Binding Nodes}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate><Canvas/></ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemContainerStyle>
-                                <Style TargetType="ContentPresenter">
-                                    <Setter Property="Canvas.Left" Value="{Binding CanvasX}"/>
-                                    <Setter Property="Canvas.Top" Value="{Binding CanvasY}"/>
-                                </Style>
-                            </ItemsControl.ItemContainerStyle>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Background="#2D2D30" BorderBrush="#555555" BorderThickness="1.5" CornerRadius="6" MinWidth="210">
-                                        <StackPanel>
-                                            <Border Background="#3E3E42" Padding="8,5" CornerRadius="4,4,0,0" Cursor="SizeAll" MouseLeftButtonDown="NodeHeader_MouseLeftButton">
-                                                <Grid>
-                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                                    <TextBlock Text="{Binding Title}" Foreground="White" FontWeight="Bold" FontSize="12" VerticalAlignment="Center"/>
-                                                    <Button Grid.Column="1" Content="✕" Click="DeleteNode_Click" PreviewMouseLeftButtonDown="DeleteButton_MouseLeftButton" Background="Transparent" Foreground="#FF6B6B" BorderThickness="0" Padding="4,0" FontWeight="Bold" Cursor="Hand"/>
+                            <ItemsControl ItemsSource="{Binding Nodes}" x:Name="NodesItemsControl">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><Canvas/></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemContainerStyle>
+                                    <Style TargetType="ContentPresenter">
+                                        <Setter Property="Canvas.Left" Value="{Binding CanvasX}"/>
+                                        <Setter Property="Canvas.Top" Value="{Binding CanvasY}"/>
+                                    </Style>
+                                </ItemsControl.ItemContainerStyle>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="#2D2D30" BorderBrush="#555555" BorderThickness="1.5" CornerRadius="6" MinWidth="210">
+                                            <StackPanel>
+                                                <Border Background="#3E3E42" Padding="8,5" CornerRadius="4,4,0,0" Cursor="SizeAll" MouseLeftButtonDown="NodeHeader_MouseLeftButton">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                        <TextBlock Text="{Binding Title}" Foreground="White" FontWeight="Bold" FontSize="12" VerticalAlignment="Center"/>
+                                                        <Button Grid.Column="1" Content="✕" Click="DeleteNode_Click" PreviewMouseLeftButtonDown="DeleteButton_MouseLeftButton" Background="Transparent" Foreground="#FF6B6B" BorderThickness="0" Padding="4,0" FontWeight="Bold" Cursor="Hand"/>
+                                                    </Grid>
+                                                </Border>
+                                                <ContentControl Content="{Binding}" Margin="4,4,4,2"/>
+                                                <Grid Margin="6,2,6,6">
+                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                    <ItemsControl Grid.Column="0" ItemsSource="{Binding Inputs}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <StackPanel Orientation="Horizontal" Margin="0,3">
+                                                                    <Ellipse Width="12" Height="12" Fill="#4EC9B0" Stroke="White" StrokeThickness="1" Tag="{Binding}" Cursor="Hand" MouseLeftButtonDown="InputConnector_MouseLeftButton"/>
+                                                                    <TextBlock Text="{Binding Name}" Foreground="#CCCCCC" FontSize="11" Margin="5,0,0,0" VerticalAlignment="Center"/>
+                                                                </StackPanel>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                    <ItemsControl Grid.Column="1" ItemsSource="{Binding Outputs}" HorizontalAlignment="Right">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,3">
+                                                                    <TextBlock Text="{Binding Name}" Foreground="#CCCCCC" FontSize="11" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                                                    <Ellipse Width="12" Height="12" Fill="#569CD6" Stroke="White" StrokeThickness="1" Tag="{Binding}" Cursor="Hand" MouseLeftButtonDown="OutputConnector_MouseLeftButton"/>
+                                                                </StackPanel>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
                                                 </Grid>
-                                            </Border>
-                                            <ContentControl Content="{Binding}" Margin="4,4,4,2"/>
-                                            <Grid Margin="6,2,6,6">
-                                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                                <ItemsControl Grid.Column="0" ItemsSource="{Binding Inputs}">
-                                                    <ItemsControl.ItemTemplate>
-                                                        <DataTemplate>
-                                                            <StackPanel Orientation="Horizontal" Margin="0,3">
-                                                                <Ellipse Width="12" Height="12" Fill="#4EC9B0" Stroke="White" StrokeThickness="1" Tag="{Binding}" Cursor="Hand" MouseLeftButtonDown="InputConnector_MouseLeftButton"/>
-                                                                <TextBlock Text="{Binding Name}" Foreground="#CCCCCC" FontSize="11" Margin="5,0,0,0" VerticalAlignment="Center"/>
-                                                            </StackPanel>
-                                                        </DataTemplate>
-                                                    </ItemsControl.ItemTemplate>
-                                                </ItemsControl>
-                                                <ItemsControl Grid.Column="1" ItemsSource="{Binding Outputs}" HorizontalAlignment="Right">
-                                                    <ItemsControl.ItemTemplate>
-                                                        <DataTemplate>
-                                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,3">
-                                                                <TextBlock Text="{Binding Name}" Foreground="#CCCCCC" FontSize="11" Margin="0,0,5,0" VerticalAlignment="Center"/>
-                                                                <Ellipse Width="12" Height="12" Fill="#569CD6" Stroke="White" StrokeThickness="1" Tag="{Binding}" Cursor="Hand" MouseLeftButtonDown="OutputConnector_MouseLeftButton"/>
-                                                            </StackPanel>
-                                                        </DataTemplate>
-                                                    </ItemsControl.ItemTemplate>
-                                                </ItemsControl>
-                                            </Grid>
-                                        </StackPanel>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
                     </Canvas>
+            </Border>
                 </Grid>
             </TabItem>
         </TabControl>

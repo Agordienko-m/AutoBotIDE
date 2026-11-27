@@ -1,0 +1,105 @@
+{
+  "Nodes": [
+    {
+      "Id": "6f1cb3e2-c61d-4c82-ab12-a9da0c0b2a4c",
+      "TypeName": "Start",
+      "CanvasX": 100,
+      "CanvasY": 100,
+      "X": null,
+      "Y": null,
+      "Button": null,
+      "Milliseconds": null,
+      "TemplatePath": null,
+      "Threshold": null,
+      "ClickIfFound": null,
+      "HexColor": null,
+      "Count": null,
+      "Message": null,
+      "ActionType": null,
+      "KeyOrText": null,
+      "CodeContent": null,
+      "Condition": null
+    },
+    {
+      "Id": "6487a9a7-888b-4107-be7f-374938e86262",
+      "TypeName": "If",
+      "CanvasX": 418,
+      "CanvasY": 77,
+      "X": null,
+      "Y": null,
+      "Button": null,
+      "Milliseconds": null,
+      "TemplatePath": null,
+      "Threshold": null,
+      "ClickIfFound": null,
+      "HexColor": null,
+      "Count": null,
+      "Message": null,
+      "ActionType": null,
+      "KeyOrText": null,
+      "CodeContent": null,
+      "Condition": "DateTime.Now.Second % 2 == 0"
+    },
+    {
+      "Id": "99cc1992-f3ae-46b8-ab75-1643012dafaa",
+      "TypeName": "Log",
+      "CanvasX": 799,
+      "CanvasY": 52,
+      "X": null,
+      "Y": null,
+      "Button": null,
+      "Milliseconds": null,
+      "TemplatePath": null,
+      "Threshold": null,
+      "ClickIfFound": null,
+      "HexColor": null,
+      "Count": null,
+      "Message": "\u0427\u0451\u0442\u043D\u0430\u044F",
+      "ActionType": null,
+      "KeyOrText": null,
+      "CodeContent": null,
+      "Condition": null
+    },
+    {
+      "Id": "7d1c908c-c897-441e-96f3-0983a8010597",
+      "TypeName": "Log",
+      "CanvasX": 725,
+      "CanvasY": 242,
+      "X": null,
+      "Y": null,
+      "Button": null,
+      "Milliseconds": null,
+      "TemplatePath": null,
+      "Threshold": null,
+      "ClickIfFound": null,
+      "HexColor": null,
+      "Count": null,
+      "Message": "\u041D\u0435\u0447\u0451\u0442\u043D\u0430\u044F",
+      "ActionType": null,
+      "KeyOrText": null,
+      "CodeContent": null,
+      "Condition": null
+    }
+  ],
+  "Connections": [
+    {
+      "SourceNodeId": "6f1cb3e2-c61d-4c82-ab12-a9da0c0b2a4c",
+      "SourcePort": "Next",
+      "TargetNodeId": "6487a9a7-888b-4107-be7f-374938e86262",
+      "TargetPort": "In"
+    },
+    {
+      "SourceNodeId": "6487a9a7-888b-4107-be7f-374938e86262",
+      "SourcePort": "True",
+      "TargetNodeId": "99cc1992-f3ae-46b8-ab75-1643012dafaa",
+      "TargetPort": "In"
+    },
+    {
+      "SourceNodeId": "6487a9a7-888b-4107-be7f-374938e86262",
+      "SourcePort": "False",
+      "TargetNodeId": "7d1c908c-c897-441e-96f3-0983a8010597",
+      "TargetPort": "In"
+    }
+  ],
+  "CodeText": "// Welcome to AutoBotIDE C# Scripting!\r\n// Available API: Click(x, y), RightClick(x, y), MoveTo(x, y), Sleep(ms), FindImage(path), KeyPress(key)\r\n\r\nLog(\u0022Starting bot script...\u0022);\r\nSleep(1000);\r\nClick(500, 300);\r\nLog(\u0022Bot script finished successfully!\u0022);\r\n"
+}

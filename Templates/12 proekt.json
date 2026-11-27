@@ -1,0 +1,89 @@
+{
+  "Nodes": [
+    {
+      "Id": "aa4040ca-d766-4a35-ac1a-4d76159bcab1",
+      "TypeName": "Start",
+      "CanvasX": 9,
+      "CanvasY": 7,
+      "X": null,
+      "Y": null,
+      "Button": null,
+      "Milliseconds": null,
+      "TemplatePath": null,
+      "Threshold": null,
+      "ClickIfFound": null,
+      "HexColor": null,
+      "Count": null,
+      "Message": null
+    },
+    {
+      "Id": "50b5b246-05fe-407c-a8e2-3cba86f927ad",
+      "TypeName": "FindImage",
+      "CanvasX": 232,
+      "CanvasY": 7,
+      "X": null,
+      "Y": null,
+      "Button": null,
+      "Milliseconds": null,
+      "TemplatePath": "Templates\\img_2.png",
+      "Threshold": 0.85,
+      "ClickIfFound": true,
+      "HexColor": null,
+      "Count": null,
+      "Message": null
+    },
+    {
+      "Id": "f8e19af1-722c-4df5-a322-58ccf5c5413b",
+      "TypeName": "Sleep",
+      "CanvasX": 456,
+      "CanvasY": 4,
+      "X": null,
+      "Y": null,
+      "Button": null,
+      "Milliseconds": 1000,
+      "TemplatePath": null,
+      "Threshold": null,
+      "ClickIfFound": null,
+      "HexColor": null,
+      "Count": null,
+      "Message": null
+    },
+    {
+      "Id": "7a6a70a3-3f23-4c10-9b47-71db32797102",
+      "TypeName": "FindImage",
+      "CanvasX": 677,
+      "CanvasY": 2,
+      "X": null,
+      "Y": null,
+      "Button": null,
+      "Milliseconds": null,
+      "TemplatePath": "Templates\\img_3.png",
+      "Threshold": 0.85,
+      "ClickIfFound": true,
+      "HexColor": null,
+      "Count": null,
+      "Message": null
+    }
+  ],
+  "Connections": [
+    {
+      "SourceNodeId": "aa4040ca-d766-4a35-ac1a-4d76159bcab1",
+      "SourcePort": "Next",
+      "TargetNodeId": "50b5b246-05fe-407c-a8e2-3cba86f927ad",
+      "TargetPort": "In"
+    },
+    {
+      "SourceNodeId": "50b5b246-05fe-407c-a8e2-3cba86f927ad",
+      "SourcePort": "True",
+      "TargetNodeId": "f8e19af1-722c-4df5-a322-58ccf5c5413b",
+      "TargetPort": "In"
+    },
+    {
+      "SourceNodeId": "f8e19af1-722c-4df5-a322-58ccf5c5413b",
+      "SourcePort": "Next",
+      "TargetNodeId": "7a6a70a3-3f23-4c10-9b47-71db32797102",
+      "TargetPort": "In"
+    }
+  ],
+  "CodeText": "// Generated C# code from Visual Graph (AutoBotIDE)\r\nLog(\u0022Starting graph script...\u0022);\r\nif (FindImage(\u0022Templates/img_2.png\u0022, 0.85))\r\n{\r\n    FindImageAndClick(\u0022Templates/img_2.png\u0022, 0.85);\r\n    Sleep(1000);\r\n    if (FindImage(\u0022Templates/img_3.png\u0022, 0.85))\r\n    {\r\n        FindImageAndClick(\u0022Templates/img_3.png\u0022, 0.85);\r\n    }\r\n    else\r\n    {\r\n    }\r\n}\r\nelse\r\n{\r\n}\r\nLog(\u0022Graph script finished.\u0022);\r\n"
+}

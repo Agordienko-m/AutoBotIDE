@@ -23,6 +23,11 @@ namespace AutoBot.Studio.Services
         private NodeViewModel? _drag;
         private bool _dragging;
 
+        /// <summary>
+        /// Current zoom scale. Used to convert mouse deltas to logical coordinates.
+        /// </summary>
+        public double Scale { get; set; } = 1.0;
+
         public GraphService(GraphEditorViewModel vm, Canvas canvas, ItemsControl items, Dispatcher dispatcher)
         {
             _vm = vm;
@@ -115,8 +120,9 @@ namespace AutoBot.Studio.Services
             {
                 var pos = e.GetPosition(_canvas);
                 var delta = pos - _start;
-                _drag.CanvasX += delta.X;
-                _drag.CanvasY += delta.Y;
+                // Divide by scale to maintain consistent dragging feel at different zoom levels
+                _drag.CanvasX += delta.X / Scale;
+                _drag.CanvasY += delta.Y / Scale;
                 _start = pos;
 
                 // Обновляем линии при движении блока
@@ -235,6 +241,22 @@ namespace AutoBot.Studio.Services
                 _vm.Connections.Remove(c);
             else if (e.OriginalSource is Line ln && ln.Tag is ConnectionViewModel c2)
                 _vm.Connections.Remove(c2);
+        }
+
+        /// <summary>
+        /// Gets all connections connected to a specific port (either as Source or Target).
+        /// </summary>
+        /// <param name="conn">The connector view model.</param>
+        /// <returns>Collection of connection view models to remove.</returns>
+        public List<ConnectionViewModel> GetConnectionsForPort(ConnectorViewModel conn)
+        {
+            var result = new List<ConnectionViewModel>();
+            if (conn == null) return result;
+
+            // Get all connections where this connector is Source or Target
+            var conns = _vm.Connections.Where(c => c.Source == conn || c.Target == conn).ToList();
+            result.AddRange(conns);
+            return result;
         }
 
         public void MinimizeStudio(Window owner)

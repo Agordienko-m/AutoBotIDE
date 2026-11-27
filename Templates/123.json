@@ -1,0 +1,51 @@
+{
+  "Nodes": [
+    {
+      "Id": "d5fc0d6a-aec7-4f20-8eca-d48b00e6c901",
+      "TypeName": "Start",
+      "CanvasX": 100,
+      "CanvasY": 100,
+      "X": null,
+      "Y": null,
+      "Button": null,
+      "Milliseconds": null,
+      "TemplatePath": null,
+      "Threshold": null,
+      "ClickIfFound": null,
+      "HexColor": null,
+      "Count": null,
+      "Message": null,
+      "ActionType": null,
+      "KeyOrText": null,
+      "CodeContent": null
+    },
+    {
+      "Id": "a994b1b3-70ad-4d8a-a8b2-64fbc97c9ccc",
+      "TypeName": "Code",
+      "CanvasX": 368,
+      "CanvasY": 98,
+      "X": null,
+      "Y": null,
+      "Button": null,
+      "Milliseconds": null,
+      "TemplatePath": null,
+      "Threshold": null,
+      "ClickIfFound": null,
+      "HexColor": null,
+      "Count": null,
+      "Message": null,
+      "ActionType": null,
+      "KeyOrText": null,
+      "CodeContent": "for (int i = 1; i \u003C= 5; i\u002B\u002B)\r\n{\r\n    Log($\u0022\u041F\u0440\u043E\u0448\u043B\u043E \u0441\u0435\u043A\u0443\u043D\u0434: {i}\u0022);\r\n    Sleep(1000);\r\n}\r\n"
+    }
+  ],
+  "Connections": [
+    {
+      "SourceNodeId": "d5fc0d6a-aec7-4f20-8eca-d48b00e6c901",
+      "SourcePort": "Next",
+      "TargetNodeId": "a994b1b3-70ad-4d8a-a8b2-64fbc97c9ccc",
+      "TargetPort": "In"
+    }
+  ],
+  "CodeText": "// Generated C# code from Visual Graph (AutoBotIDE)\r\nLog(\u0022Starting graph script...\u0022);\r\nfor (int i = 1; i \u003C= 5; i\u002B\u002B)\r\n{\r\n    Log($\u0022\u041F\u0440\u043E\u0448\u043B\u043E \u0441\u0435\u043A\u0443\u043D\u0434: {i}\u0022);\r\n    Sleep(1000);\r\n}\r\n\r\nLog(\u0022Graph script finished.\u0022);\r\n"
+}

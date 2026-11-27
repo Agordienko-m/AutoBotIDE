@@ -13,6 +13,54 @@ namespace AutoBot.Engine
 
         public CancellationToken Token { get; set; } = CancellationToken.None;
 
+        /// <summary>
+        /// Global variable storage for scripts.
+        /// </summary>
+        public Dictionary<string, object> Vars { get; set; } = new Dictionary<string, object>();
+
+        /// <summary>
+        /// Sets a variable value.
+        /// </summary>
+        /// <param name="name">Variable name.</param>
+        /// <param name="value">Variable value.</param>
+        public void SetVar(string name, object value)
+        {
+            Vars[name] = value;
+        }
+
+        /// <summary>
+        /// Gets an integer variable value, returns default if not found.
+        /// </summary>
+        /// <param name="name">Variable name.</param>
+        /// <param name="defaultValue">Default value if not found.</param>
+        /// <returns>Variable value or default.</returns>
+        public int GetInt(string name, int defaultValue = 0)
+        {
+            return Vars.ContainsKey(name) ? Convert.ToInt32(Vars[name]) : defaultValue;
+        }
+
+        /// <summary>
+        /// Gets a string variable value, returns default if not found.
+        /// </summary>
+        /// <param name="name">Variable name.</param>
+        /// <param name="defaultValue">Default value if not found.</param>
+        /// <returns>Variable value or default.</returns>
+        public string GetStr(string name, string defaultValue = "")
+        {
+            return Vars.ContainsKey(name) ? Vars[name]?.ToString() ?? defaultValue : defaultValue;
+        }
+
+        /// <summary>
+        /// Gets a variable value, returns default if not found.
+        /// </summary>
+        /// <param name="name">Variable name.</param>
+        /// <param name="defaultValue">Default value if not found.</param>
+        /// <returns>Variable value or default.</returns>
+        public object GetVar(string name, object defaultValue = null)
+        {
+            return Vars.ContainsKey(name) ? Vars[name] : defaultValue;
+        }
+
         public void Click(int x, int y)
         {
             Log($"Click({x}, {y})");
@@ -373,6 +421,45 @@ if (FindImage(""Templates/button_ok.png"", 0.85))
                         }
                         break;
 
+                    case "Code":
+                        string codeContent = GetProp("CodeContent", "");
+                        code.AppendLine($"{indent}{codeContent}");
+                        if (outEdges.TryGetValue(node.Id, out var codeOut) && codeOut.TryGetValue("Next", out var codeNext))
+                        {
+                            Traverse(codeNext, indentLevel);
+                        }
+                        break;
+
+                    case "If":
+                        string condition = GetProp("Condition", "true");
+                        code.AppendLine($"{indent}if ({condition})");
+                        code.AppendLine($"{indent}{{");
+                        if (outEdges.TryGetValue(node.Id, out var ifOut) && ifOut.TryGetValue("True", out var ifTrueNext))
+                        {
+                            Traverse(ifTrueNext, indentLevel + 1);
+                        }
+                        code.AppendLine($"{indent}}}");  // close if block
+                        code.AppendLine($"{indent}else");  // else keyword
+                        code.AppendLine($"{indent}{{");  // open else block
+                        if (outEdges.TryGetValue(node.Id, out var elseOut) && elseOut.TryGetValue("False", out var elseFalseNext))
+                        {
+                            Traverse(elseFalseNext, indentLevel + 1);
+                        }
+                        code.AppendLine($"{indent}}}");  // close else block
+                        break;
+
+    
+                    case "SetVariable":
+
+            string varName = GetProp("VariableName", "count");
+            string varValue = GetProp("ValueExpression", "0");
+            code.AppendLine(indent + "SetVar(\"" + varName + "\", " + varValue + ");");
+            if (outEdges.TryGetValue(node.Id, out var setOut) && setOut.TryGetValue("Next", out var setNext))
+            {
+                Traverse(setNext, indentLevel);
+            }
+            break;
+
                     case "Loop":
                         int count = GetPropInt("Count", 5);
                         string loopVar = $"i_{++_loopCounter}";
@@ -396,7 +483,7 @@ if (FindImage(""Templates/button_ok.png"", 0.85))
                         else
                         {
                             code.AppendLine($"{indent}int {loopVar} = 0;");
-                            code.AppendLine($"{indent}for ({loopVar} = 0; {loopVar} < {count}; {loopVar}++)");
+                            code.AppendLine($"{indent}for (int {loopVar} = 0; {loopVar} < {count}; {loopVar}++)");
                             code.AppendLine($"{indent}{{");
                             code.AppendLine($"{indent}    Token.ThrowIfCancellationRequested();");
                             if (outEdges.TryGetValue(node.Id, out var loopBodyOut) && loopBodyOut.TryGetValue("Body", out var bodyNext))

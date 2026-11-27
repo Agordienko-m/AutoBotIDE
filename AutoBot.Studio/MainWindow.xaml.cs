@@ -174,6 +174,23 @@ Log(""Bot script finished successfully!"");
             }
         }
 
+        private async void OnBuildExeClick(object sender, RoutedEventArgs e)
+        {
+            string code = CodeEditor.Text;
+            if (string.IsNullOrWhiteSpace(code))
+            {
+                LogMessage("Ошибка: CodeEditor пуст. Нет кода для сборки.");
+                return;
+            }
+
+            LogMessage("Запуск сборки autonomous .exe...");
+            bool success = await ExeBuilderService.BuildExeAsync(code, LogMessage);
+            if (success)
+                LogMessage("Сборка .exe завершена успешно.");
+            else
+                LogMessage("Сборка .exe завершена с ошибками.");
+        }
+
         private void NodeHeader_MouseLeftButton(object sender, MouseButtonEventArgs e)
         {
             _graphService.NodeHeaderDown(sender, e);
@@ -275,5 +292,117 @@ Log(""Bot script finished successfully!"");
             base.OnClosed(e);
         }
 
+        private void OnZoomMinus(object sender, RoutedEventArgs e)
+        {
+            if (CanvasScale.ScaleX > 0.3)
+                CanvasScale.ScaleX = CanvasScale.ScaleY = Math.Max(0.3, CanvasScale.ScaleX - 0.1);
+        }
+
+        private void OnZoomPlus(object sender, RoutedEventArgs e)
+        {
+            if (CanvasScale.ScaleX < 2.0)
+                CanvasScale.ScaleX = CanvasScale.ScaleY = Math.Min(2.0, CanvasScale.ScaleX + 0.1);
+        }
+
+        private void OnZoomReset(object sender, RoutedEventArgs e)
+        {
+            CanvasScale.ScaleX = CanvasScale.ScaleY = 1.0;
+            CanvasTranslate.X = 0;
+            CanvasTranslate.Y = 0;
+        }
+
+        private void OnGraphMouseWheel(object sender, MouseWheelEventArgs e)
+        {
+            var point = GetMousePositionOnCanvas();
+            double delta = e.Delta > 0 ? 0.1 : -0.1;
+            double newScale = Math.Max(0.3, Math.Min(2.0, CanvasScale.ScaleX + delta));
+
+            double scaleFactor = newScale / CanvasScale.ScaleX;
+            CanvasScale.ScaleX = CanvasScale.ScaleY = newScale;
+
+            CanvasTranslate.X = point.X - (point.X - CanvasTranslate.X) * scaleFactor;
+            CanvasTranslate.Y = point.Y - (point.Y - CanvasTranslate.Y) * scaleFactor;
+
+            e.Handled = true;
+        }
+
+        private Point GetMousePositionOnCanvas()
+        {
+            if (GraphCanvas == null) return new Point(0, 0);
+            var pos = GraphCanvas.TranslatePoint(new Point(0, 0), this);
+            return new Point(
+                CanvasTranslate.X + pos.X / CanvasScale.ScaleX,
+                CanvasTranslate.Y + pos.Y / CanvasScale.ScaleY
+            );
+        }
+
+        private bool IsClickOnNode(double canvasX, double canvasY)
+        {
+            if (NodesItemsControl == null) return false;
+            var presenter = NodesItemsControl.InputHitTest(new Point(canvasX, canvasY)) as ContentPresenter;
+            return presenter != null;
+        }
+
+        private void OnGraphMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            var pos = e.GetPosition(GraphCanvas);
+            var logicalPos = new Point(
+                CanvasTranslate.X + pos.X / CanvasScale.ScaleX,
+                CanvasTranslate.Y + pos.Y / CanvasScale.ScaleY
+            );
+
+            if (!IsClickOnNode(logicalPos.X, logicalPos.Y))
+            {
+                _isPanning = true;
+                _lastPanPos = pos;
+                GraphCanvas.CaptureMouse();
+            }
+            e.Handled = true;
+        }
+
+        private void OnGraphMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        {
+            if (_isPanning)
+            {
+                _isPanning = false;
+                GraphCanvas.ReleaseMouseCapture();
+            }
+            _graphService.MouseUp(this, e);
+            e.Handled = true;
+        }
+
+        private void OnGraphMouseMove(object sender, MouseEventArgs e)
+        {
+            if (_isPanning)
+            {
+                var pos = e.GetPosition(GraphCanvas);
+                CanvasTranslate.X += pos.X - _lastPanPos.X;
+                CanvasTranslate.Y += pos.Y - _lastPanPos.Y;
+                _lastPanPos = pos;
+            }
+            _graphService.MouseMove(this, e);
+            e.Handled = true;
+        }
+
+        private void OnGraphMouseRightButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            _isPanning = true;
+            _lastPanPos = e.GetPosition(GraphCanvas);
+            GraphCanvas.CaptureMouse();
+            e.Handled = true;
+        }
+
+        private void OnGraphMouseRightButtonUp(object sender, MouseButtonEventArgs e)
+        {
+            if (_isPanning)
+            {
+                _isPanning = false;
+                GraphCanvas.ReleaseMouseCapture();
+            }
+            e.Handled = true;
+        }
+
+        private bool _isPanning = false;
+        private Point _lastPanPos = new Point(0, 0);
     }
 }

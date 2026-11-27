@@ -308,6 +308,74 @@ namespace AutoBot.Studio
         }
     }
 
+    public class CodeNodeViewModel : NodeViewModel
+    {
+        private string _codeContent = "// Напишите C# код\nLog(\"Выполнен блок кода\");";
+
+        public string CodeContent
+        {
+            get => _codeContent;
+            set { _codeContent = value; OnPropertyChanged(); }
+        }
+
+        public CodeNodeViewModel()
+        {
+            TypeName = "Code";
+            Title = "Свой код (Code)";
+            Inputs.Add(new ConnectorViewModel { Name = "In", IsInput = true });
+            Outputs.Add(new ConnectorViewModel { Name = "Next", IsInput = false });
+            InitializeConnectors();
+        }
+    }
+
+    public class IfNodeViewModel : NodeViewModel
+    {
+        private string _condition = "true";
+
+        public string Condition
+        {
+            get => _condition;
+            set { _condition = value; OnPropertyChanged(); }
+        }
+
+        public IfNodeViewModel()
+        {
+            TypeName = "If";
+            Title = "Условие (If)";
+            Inputs.Add(new ConnectorViewModel { Name = "In", IsInput = true });
+            Outputs.Add(new ConnectorViewModel { Name = "True", IsInput = false });
+            Outputs.Add(new ConnectorViewModel { Name = "False", IsInput = false });
+            InitializeConnectors();
+        }
+    }
+
+    public class SetVariableNodeViewModel : NodeViewModel
+    {
+        private string _variableName = "count";
+        private string _valueExpression = "0";
+
+        public string VariableName
+        {
+            get => _variableName;
+            set { _variableName = value; OnPropertyChanged(); }
+        }
+
+        public string ValueExpression
+        {
+            get => _valueExpression;
+            set { _valueExpression = value; OnPropertyChanged(); }
+        }
+
+        public SetVariableNodeViewModel()
+        {
+            TypeName = "SetVariable";
+            Title = "Переменная (SetVariable)";
+            Inputs.Add(new ConnectorViewModel { Name = "In", IsInput = true });
+            Outputs.Add(new ConnectorViewModel { Name = "Next", IsInput = false });
+            InitializeConnectors();
+        }
+    }
+
     public class ConnectionViewModel : INotifyPropertyChanged
     {
         private ConnectorViewModel _source;
@@ -447,6 +515,10 @@ namespace AutoBot.Studio
         public string? Message { get; set; }
         public string? ActionType { get; set; }
         public string? KeyOrText { get; set; }
+        public string? CodeContent { get; set; }
+        public string? Condition { get; set; }
+        public string? VariableName { get; set; }
+        public string? ValueExpression { get; set; }
     }
 
     public class ConnectionDto
@@ -477,6 +549,10 @@ namespace AutoBot.Studio
         public ICommand AddLogCommand { get; }
         public ICommand AddKeyPressCommand { get; }
         public ICommand AddLoopCommand { get; }
+        public ICommand AddCodeCommand { get; }
+        public ICommand AddIfCommand { get; }
+
+        public ICommand AddSetVariableCommand { get; }
 
         public GraphEditorViewModel()
         {
@@ -529,6 +605,23 @@ namespace AutoBot.Studio
                 int count = Nodes.Count;
                 Nodes.Add(new LoopNodeViewModel { CanvasX = 150 + (count % 5) * 40, CanvasY = 150 + (count / 5) * 40 });
             });
+            AddCodeCommand = new RelayCommand(_ =>
+            {
+                int count2 = Nodes.Count;
+                Nodes.Add(new CodeNodeViewModel { CanvasX = 150 + (count2 % 5) * 40, CanvasY = 150 + (count2 / 5) * 40 });
+            });
+
+            AddIfCommand = new RelayCommand(_ =>
+            {
+                int count3 = Nodes.Count;
+                Nodes.Add(new IfNodeViewModel { CanvasX = 150 + (count3 % 5) * 40, CanvasY = 150 + (count3 / 5) * 40 });
+            });
+
+            AddSetVariableCommand = new RelayCommand(_ =>
+            {
+                int count4 = Nodes.Count;
+                Nodes.Add(new SetVariableNodeViewModel { CanvasX = 150 + (count4 % 5) * 40, CanvasY = 150 + (count4 / 5) * 40 });
+            });
         }
 
         public string TranslateToCSharp()
@@ -578,6 +671,19 @@ namespace AutoBot.Studio
                 {
                     enode.Properties["ActionType"] = kp.ActionType;
                     enode.Properties["KeyOrText"] = kp.KeyOrText;
+                }
+                else if (vm is CodeNodeViewModel cn)
+                {
+                    enode.Properties["CodeContent"] = cn.CodeContent;
+                }
+                else if (vm is SetVariableNodeViewModel svm)
+                {
+                    enode.Properties["VariableName"] = svm.VariableName;
+                    enode.Properties["ValueExpression"] = svm.ValueExpression;
+                }
+                else if (vm is IfNodeViewModel ifn)
+                {
+                    enode.Properties["Condition"] = ifn.Condition;
                 }
 
                 engineNodes.Add(enode);
@@ -676,6 +782,16 @@ namespace AutoBot.Studio
                         ndto.ActionType = kp.ActionType;
                         ndto.KeyOrText = kp.KeyOrText;
                         break;
+                    case CodeNodeViewModel cn:
+                        ndto.CodeContent = cn.CodeContent;
+                        break;
+                    case IfNodeViewModel ifn:
+                        ndto.Condition = ifn.Condition;
+                        break;
+                    case SetVariableNodeViewModel svm:
+                        ndto.VariableName = svm.VariableName;
+                        ndto.ValueExpression = svm.ValueExpression;
+                        break;
                 }
 
                 dto.Nodes.Add(ndto);
@@ -744,6 +860,9 @@ namespace AutoBot.Studio
                     "CheckColor" => new CheckColorNodeViewModel(),
                     "Log" => new LogNodeViewModel(),
                     "Loop" => new LoopNodeViewModel(),
+                    "Code" => new CodeNodeViewModel(),
+                    "If" => new IfNodeViewModel(),
+                    "SetVariable" => new SetVariableNodeViewModel(),
                     _ => null
                 };
 
@@ -783,6 +902,16 @@ namespace AutoBot.Studio
                     case KeyPressNodeViewModel kp:
                         if (ndto.ActionType != null) kp.ActionType = ndto.ActionType;
                         if (ndto.KeyOrText != null) kp.KeyOrText = ndto.KeyOrText;
+                        break;
+                    case CodeNodeViewModel cn:
+                        if (ndto.CodeContent != null) cn.CodeContent = ndto.CodeContent;
+                        break;
+                    case IfNodeViewModel ifn:
+                        if (ndto.Condition != null) ifn.Condition = ndto.Condition;
+                        break;
+                    case SetVariableNodeViewModel svm:
+                        if (ndto.VariableName != null) svm.VariableName = ndto.VariableName;
+                        if (ndto.ValueExpression != null) svm.ValueExpression = ndto.ValueExpression;
                         break;
                 }
 

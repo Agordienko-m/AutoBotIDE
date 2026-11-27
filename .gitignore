@@ -1,45 +1,41 @@
-# Bin folders
+# Виртуальные окружения и кэш Python
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+
+# Сборки и кэш C# / .NET / WPF
 bin/
 obj/
-
-# NuGet packages
-package-lock.json
-**/*.nuget
-**/*.packages
-**/*.vsix
-
-# VS Configs
 .vs/
-.suo
 *.user
+*.suo
+packages/
+TestResults/
 
-# Build artifacts
-*.dll
-*.exe
-*.pdb
-**/*~*
+# Зависимости и сборки Node.js (на случай веб-компонентов)
+node_modules/
+dist/
+build/
 
-# IDE files
+# Служебные папки Git и редактора
+.git/
+.vscode/
 .idea/
-.nuke/
 
-# OpenCVSharp runtime (platform-specific)
-OpenCvSharp4.runtime.win/
-OpenCvSharp4.runtime.linux/
-OpenCvSharp4.runtime.macos/
-
-# OS specific files
-**/*.exe
-**/*.dll
-**/*.pdb
-
-# Python scripts for fixes (optional - remove if not needed)
-*.py
-**/*.pyc
-__pycache__/
-*.pyo
-
-# Scratchpad and temp files
-scratchpad/
-temp/
-Templates/
+# Временные файлы, логи и крупные данные
+*.log
+*.tmp
+*.bak
+*.db
+*.sqlite
+*.sqlite3
+*.zip
+*.7z
+*.rar
+*.exe
+*.dll
