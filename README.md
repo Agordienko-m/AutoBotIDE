@@ -1,107 +1,63 @@
-# AutoBotIDE - Visual Graph & Code Editor for Bot Automation
+# AutoBotIDE
 
-## Overview
+Визуальная среда разработки сценариев автоматизации и ботов для Windows в стиле **Kibor** на базе **.NET 8 (WPF)**, **Roslyn** и **OpenCvSharp**.
 
-AutoBotIDE is a visual graph and code editor for creating robot bots that interact with desktop applications. The project is built with .NET 8, WPF UI, and OpenCvSharp for image recognition.
+Программа позволяет собирать алгоритмы из визуальных блоков с плавными кривыми Безье, мгновенно транслировать схему в читаемый C#-код, тестировать сценарий прямо в редакторе и собирать из него автономный исполняемый файл (`.exe`).
 
-## Project Structure
+---
 
-```
-AutoBotIDE/
-├── AutoBot.Core/          # Core API: WinAPI, OpenCV, memory access, script API
-│   ├── BotAPI.cs            # Main script API (Click(), FindImage(), etc.)
-│   ├── WinApi.cs            # OS-level API wrappers
-│   └── AutoBot.Core.csproj
-├── AutoBot.Engine/         # Script engine: Roslyn compilation & execution, Nodify graph translator
-│   ├── Class1.cs            # Script execution class
-│   └── AutoBot.Engine.csproj
-├── AutoBot.Studio/          # WPF GUI: text editor + visual block diagram + Spy utility
-│   ├── MainWindow.xaml        # Main interface with Run button and graph editor
-│   ├── GraphEditorViewModel.cs # ViewModel for node/graph editing
-│   └── AutoBot.Studio.csproj
-├── .clinerules              # Agent/clinerules configuration (JSON)
-├── dotnet-install.ps1       # One-click .NET 8 installer
-├── dotnet8.zip              # Full .NET 8 runtime archive
-├── AutoBotIDE.sln           # Solution file for Visual Studio Code / VS
-└── README.md                # This file
-```
+## Основные возможности
 
-## Features
+* **Визуальный редактор графов (Node-based IDE):**
+  * Плавные кривые Безье для соединения портов выполнения и данных.
+  * Свободное перемещение узлов по холсту и удобное удаление связей двойным кликом или через контекстное меню.
+  * Поддержка подпрограмм (**Функции** и блок вызова **`Call`**) для разбиения сложных сценариев на отдельные модули.
+* **Набор готовых блоков действий:**
+  * **Мышь (`Click`):** клики левой, правой и средней кнопкой мыши по заданным координатам.
+  * **Пауза (`Sleep`):** задержка выполнения в миллисекундах.
+  * **Компьютерное зрение (`FindImage` / поиск цвета):** поиск фрагмента изображения на экране по шаблону через OpenCV с настройкой порога совпадения (`Threshold`) и автоматическим кликом при обнаружении.
+  * **Циклы (`Loop`):** повторение вложенной ветки заданное число раз или бесконечный цикл (`Count = 0`).
+  * **Клавиатура (`KeyPress` / `TypeText`):** нажатие одиночных клавиш, горячих комбинаций (`Ctrl+C`, `Alt+Tab` и др.) и посимвольный ввод текста.
+  * **Свой код (`Code`):** вставка произвольных блоков C#-кода напрямую в визуальную схему.
+* **Встроенный Шпион (`Spy`):**
+  * Захват области экрана с точностью до пикселя, сохранение шаблонов в папку `Templates/` и определение координат и HEX-цвета пикселя.
+* **Экспорт и управление проектами:**
+  * Сохранение и загрузка проектов со всеми подпрограммами в формат `.json` (**Save** / **Load**).
+  * Компиляция сценария в самостоятельный консольный `.exe`-файл бота (**Build .exe**).
+  * **Экстренная остановка (`F11`):** глобальный перехват клавиши `F11` на уровне Windows для мгновенного прерывания любого цикла даже при свёрнутом окне.
 
-- **Visual Graph Editor**: Build bot workflows using drag-and-drop nodes (Nodify)
-- **Code Editor**: AvalonEdit-based C# code editor with syntax highlighting and auto-formatting
-- **Image Recognition**: Find elements on screen using OpenCvSharp pattern matching
-- **OS Control**: Simulate clicks, moves, keyboard input via WinAPI P/Invoke
-- **Live Execution**: Execute scripts from the graph or code editor in real-time
+---
 
-## Setup
+## Структура решения
 
-### Prerequisites
+* **`AutoBot.Core`** — низкоуровневый модуль взаимодействия с Windows API (эмуляция мыши и клавиатуры, захват экрана) и поиск шаблонов на базе `OpenCvSharp`.
+* **`AutoBot.Engine`** — движок выполнения C#-скриптов на базе `Microsoft.CodeAnalysis.CSharp.Scripting` (Roslyn) с поддержкой `CancellationToken`.
+* **`AutoBot.Studio`** — графическая оболочка на WPF: редактор графов, транслятор графа в C#, встроенный редактор кода, окно Шпиона, менеджер проектов и сборщик `.exe`.
+* **`demo_task.json`** — готовый демонстрационный сценарий для быстрой проверки работы циклов и блоков кода.
 
-- .NET 8 SDK (Windows)
-- Visual Studio Code with C# extension
-- Or use the provided installer `dotnet-install.ps1`
+---
 
-### Installation
+## Сборка и запуск
 
+### Требования
+* Windows 10 / 11 (x64)
+* [.NET 8 SDK](https://microsoft.com) (для сборки из исходников и использования кнопки **Build .exe**)
+
+### Запуск из исходников
 ```powershell
-# Run the one-click installer:
-.\dotnet-install.ps1
+dotnet run --project AutoBot.Studio
 ```
 
-This will download and install the .NET 8 runtime. Then:
-
+### Сборка автономной портативной версии IDE
 ```powershell
-cd J:\AutoBotIDE
-\dotnet restore
-\dotnet build
-\dotnet run --no-output -c Release
+dotnet publish AutoBot.Studio/AutoBot.Studio.csproj -c Release -r win-x64 --self-contained true -o C:\AutoBotIDE_Portable
 ```
 
-## Using VS Code
+---
 
-### Open Project
+## Быстрый старт
 
-Open `J:\AutoBotIDE` in Visual Studio Code or open the `.sln` file.
-
-The workspace will automatically load:
-- C# code editor with dotnet integration
-- Git support for version control
-- Debugging configurations via launch.json
-
-### Running
-
-1. Press **F5** or click the **Debug** button to run
-2. Or select a configuration from `Ctrl+Shift+P` → `DotNET: Start Debugging`
-3. The main window will launch with the graph editor and code panel
-
-### Debugging
-
-Use the **launch.json** configurations:
-- `AutoBot Studio - Run (Debug)` — Main application debug
-- `AutoBot.Core - Run (Debug)` — Core API layer
-- `AutoBot.Engine - Run (Debug)` — Script engine
-
-## Project Rules
-
-### Code Style
-
-- Write clean code with proper exception handling
-- Script functions should be simple and static (e.g., `Click(100, 200);`, `if (FindImage("btn.png")) { ... }`)
-- Use standard `dotnet add package` for NuGet dependencies
-- Keep the three-layer architecture: Core → Engine → Studio
-
-### Architecture Layers
-
-| Layer | Purpose |
-|-------|---------|
-| **AutoBot.Core** | WinAPI, OpenCV, memory access, script API |
-| **AutoBot.Engine** | Roslyn compilation, Nodify graph translation |
-| **AutoBot.Studio** | WPF UI with text editor + block diagram + Spy window |
-
-## License
-
-MIT License
-
-© 2024 AutoBotIDE Project
-```
+1. Запустите `AutoBot.Studio` и нажмите **Load**, чтобы открыть тестовый проект `demo_task.json` (или соберите свою схему из блоков на левой панели).
+2. Нажмите **Translate** — визуальный граф автоматически преобразуется в C#-код на вкладке **Code Editor**.
+3. Нажмите **Run** для запуска сценария внутри студии или **Build .exe** для создания отдельного исполняемого файла бота.
+4. Для экстренной остановки запущенного бота нажмите кнопку **Stop (F11)** или глобальную клавишу **`F11`**.
