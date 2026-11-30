@@ -160,6 +160,7 @@
                         <Button Content="+ Start" Command="{Binding AddStartCommand}" Margin="4" Padding="8,3" Background="#3E3E42" Foreground="White"/>
                         <Button Content="+ Click" Command="{Binding AddClickCommand}" Margin="4" Padding="8,3" Background="#3E3E42" Foreground="White"/>
                         <Button Content="+ Sleep" Command="{Binding AddSleepCommand}" Margin="4" Padding="8,3" Background="#3E3E42" Foreground="White"/>
+                    <Button Content="+ Найти картинку" Command="{Binding AddFindImageCommand}" Margin="4" Padding="8,3" Background="#3E3E42" Foreground="White"/>
                         <Button Content="+ Цикл" Command="{Binding AddLoopCommand}" Margin="4" Padding="8,3" Background="#3E3E42" Foreground="White"/>
                         <Button Content="+ Клавиатура" Command="{Binding AddKeyPressCommand}" Margin="4" Padding="8,3" Background="#3E3E42" Foreground="White"/>
                         <Button Content="+ Свой код" Command="{Binding AddCodeCommand}" Margin="4" Padding="8,3" Background="#3E3E42" Foreground="White"/>
